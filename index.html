@@ -302,7 +302,7 @@
         <div class="brand-badge">NR</div>
         <div>
           <h1>NephroRisk</h1>
-          <p>신장내과 임상 리스크 계산기 (Offline PWA v1.3)</p>
+          <p>신장내과 임상 리스크 계산기 (Offline PWA v1.4)</p>
         </div>
       </div>
       <div class="header-actions">
@@ -331,7 +331,7 @@
     <section id="tab-abg" class="panel active">
       <div class="card">
         <div class="card-title">산-염기 해석 · Anion Gap · Osmolar Gap</div>
-        <p class="card-sub">일차 장애 · 보상 반응(Winter 공식) · 알부민 보정 AG · Delta-Delta · Osmolar Gap · Urine AG</p>
+        <p class="card-sub">일차 장애 · 보상 반응(Winter) · 알부민 보정 AG · Delta-Delta · Serum OG · Urine AG &amp; Urine OG</p>
 
         <div id="abgResultBox" class="result-box high">
           <div class="result-grid">
@@ -413,8 +413,9 @@
         </div>
 
         <hr class="divider" />
-        <div class="card-title" style="font-size:14px;">Urine Anion Gap (선택 — NAGMA 감별)</div>
-        <div class="form-grid" style="margin:8px 0 6px;">
+        <div class="card-title" style="font-size:14px;">Urine Anion Gap &amp; Urine Osmolar Gap (선택 — NAGMA 감별)</div>
+        <p class="card-sub" style="margin-bottom:8px;">U-Na⁺·U-K⁺ 입력값은 UAG와 UOG 계산에 자동 연동됩니다.</p>
+        <div class="form-grid" style="margin:6px 0 10px;">
           <div class="field">
             <label class="flabel">Spot U-Na⁺ (mEq/L)</label>
             <input type="number" id="abg_una" placeholder="선택" min="0" max="300" oninput="calcAbg()" />
@@ -424,8 +425,26 @@
             <input type="number" id="abg_uk" placeholder="선택" min="0" max="200" oninput="calcAbg()" />
           </div>
           <div class="field full">
-            <label class="flabel">Spot U-Cl⁻ (mEq/L)</label>
+            <label class="flabel">Spot U-Cl⁻ (mEq/L — UAG 계산용)</label>
             <input type="number" id="abg_ucl" placeholder="선택 (UAG = U-Na + U-K - U-Cl)" min="0" max="350" oninput="calcAbg()" />
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin:6px 0 6px; padding-top:8px; border-top:1px dashed var(--border);">
+          <div class="field full">
+            <label class="flabel">실측 Urine Osm (mOsm/kg — UOG 계산용)</label>
+            <input type="number" id="abg_muosm" placeholder="예: 450 (선택 — U-Na, U-K, U-Urea와 함께 입력)" min="50" max="1500" oninput="calcAbg()" />
+          </div>
+          <div class="field">
+            <label class="flabel">
+              <span>Spot U-Urea (UUN)</span>
+              <span style="font-size:11px;color:var(--accent);cursor:pointer;" onclick="toggleUureaUnit()" id="uureaUnitLabel">단위: mg/dL ⇄</span>
+            </label>
+            <input type="number" id="abg_uurea" placeholder="예: 420" min="0" max="3000" step="10" oninput="calcAbg()" />
+          </div>
+          <div class="field">
+            <label class="flabel">Spot U-Glucose (mg/dL)</label>
+            <input type="number" id="abg_uglu" value="0" min="0" max="10000" step="10" oninput="calcAbg()" />
           </div>
         </div>
 
@@ -438,7 +457,11 @@
           <li><strong>보정 AG (cAG):</strong> AG + 2.5 × (4.0 − Albumin) — 저알부민혈증 시 숨겨진 HAGMA 포착 필수.</li>
           <li><strong>Delta-Delta (ΔAG/ΔHCO₃⁻):</strong> &lt;1 (HAGMA+NAGMA 동반), 1–2 (순수 HAGMA), &gt;2 (HAGMA+대사성 알칼리증 또는 만성 호흡성 산증 보상).</li>
           <li><strong>HAGMA 감별 (GOLD MARK):</strong> Glycols(Ethylene/Propylene), Oxoproline(Acetaminophen), L-lactate, D-lactate, Methanol, Aspirin, Renal failure, Ketoacidosis.</li>
-          <li><strong>Osmolar Gap (&gt;10 mOsm/kg):</strong> Measured Osm − (2×Na + Glu/18 + BUN/2.8 + EtOH/4.6) → 독성 알코올(Methanol, Ethylene glycol, Isopropanol), Mannitol 감별.</li>
+          <li><strong>Serum Osmolar Gap (&gt;10 mOsm/kg):</strong> Measured Osm − (2×Na + Glu/18 + BUN/2.8 + EtOH/4.6) → 독성 알코올(Methanol, Ethylene glycol, Isopropanol), Mannitol 감별.</li>
+          <li><strong>Urine Osmolar Gap (UOG):</strong> Measured U-Osm − [2×(U-Na + U-K) + U-Urea/2.8 + U-Glu/18], <strong>추정 U-NH₄⁺ ≈ UOG / 2</strong>.
+            <br>• <strong>UOG &lt;100–150 mOsm/kg</strong> (U-NH₄⁺ &lt;50–75): 신장 NH₄⁺ 배설 장애 → Distal(Type 1) / Type 4 RTA 시사.
+            <br>• <strong>UOG &gt;150 mOsm/kg</strong> (중증 산증 시 &gt;300–400): 신장 배설 적절 → 설사, 톨루엔(Hippurate), DKA 등 (UAG가 양성이어도 RTA 배제).
+            <br>• <em>주의(위상승 함정):</em> 소변 내 알코올(에탄올/메탄올/에틸렌글리콜)·만니톨, 미입력 심한 당뇨, 요소분해균 UTI 시 실제보다 높게 측정될 수 있음.</li>
         </ul>
       </div>
     </section>
@@ -1234,14 +1257,50 @@
 
       // 5. Urine Anion Gap (optional)
       let uagPlain = '';
+      let uagVal = null;
       if (unaRaw !== '' && ukRaw !== '' && uclRaw !== '') {
-        const uag = Number(unaRaw) + Number(ukRaw) - Number(uclRaw);
-        uagPlain = `
-- Urine AG: ${uag.toFixed(0)} mEq/L (${uag < 0 ? 'Negative: GI loss 시사' : 'Positive: RTA 시사'})`;
-        if (uag < 0) {
-          alerts.push(`<div class="alert-card alert-blue"><strong>Urine Anion Gap 음성 (${uag.toFixed(0)} mEq/L):</strong> 신장 NH₄⁺ 배설 적절 → <strong>위장관 HCO₃⁻ 소실(설사 등)</strong> 시사.</div>`);
+        uagVal = Number(unaRaw) + Number(ukRaw) - Number(uclRaw);
+        uagPlain = `\n- Urine AG: ${uagVal.toFixed(0)} mEq/L (${uagVal < 0 ? 'Negative: GI loss 시사' : 'Positive: RTA 시사'})`;
+        if (uagVal < 0) {
+          alerts.push(`<div class="alert-card alert-blue"><strong>Urine Anion Gap 음성 (${uagVal.toFixed(0)} mEq/L):</strong> 신장 NH₄⁺ 배설 적절 → <strong>위장관 HCO₃⁻ 소실(설사 등)</strong> 시사.</div>`);
         } else {
-          alerts.push(`<div class="alert-card alert-amber"><strong>Urine Anion Gap 양성 (${uag.toFixed(0)} mEq/L):</strong> 신장 NH₄⁺ 배설 장애 → <strong>Distal RTA (Type 1) 또는 Type 4 RTA</strong> 시사 (단, 케톤뇨/배설되지 않는 음이온 존재 시 위양성 주의).</div>`);
+          alerts.push(`<div class="alert-card alert-amber"><strong>Urine Anion Gap 양성 (${uagVal.toFixed(0)} mEq/L):</strong> 신장 NH₄⁺ 배설 장애 → <strong>Distal RTA (Type 1) 또는 Type 4 RTA</strong> 시사 (단, 케톤뇨·Hippurate·D-lactate·저혈량 시 위양성 가능 → UOG 확인 권장).</div>`);
+        }
+      }
+
+      // 6. Urine Osmolar Gap (optional)
+      const muosmRaw = document.getElementById('abg_muosm').value;
+      const uureaRaw = document.getElementById('abg_uurea').value;
+      const ugluRaw = document.getElementById('abg_uglu').value;
+      let uogPlain = '';
+      let uogVal = null;
+      if (muosmRaw !== '' && Number(muosmRaw) > 0 && unaRaw !== '' && ukRaw !== '' && uureaRaw !== '') {
+        const muosm = Number(muosmRaw);
+        const ureaOsm = uureaUnit === 'mg/dL' ? (Number(uureaRaw) / 2.8) : Number(uureaRaw);
+        const gluOsm = (Number(ugluRaw) || 0) / 18;
+        const calcUOsm = 2 * (Number(unaRaw) + Number(ukRaw)) + ureaOsm + gluOsm;
+        uogVal = muosm - calcUOsm;
+        const estNh4 = uogVal / 2;
+
+        let uogInterpPlain = '';
+        if (uogVal < 100) {
+          uogInterpPlain = 'Low (<100): 신장 NH4+ 배설 장애 (RTA 시사)';
+          alerts.push(`<div class="alert-card alert-amber"><strong>Urine Osmolar Gap 낮음 (${uogVal.toFixed(0)} mOsm/kg, 추정 U-NH₄⁺ ≈ ${estNh4.toFixed(0)} mEq/L):</strong> 계산 U-Osm ${calcUOsm.toFixed(0)} vs 실측 ${muosm}. 신장 NH₄⁺ 배설 장애 → <strong>Distal (Type 1) 또는 Type 4 RTA</strong> 강하게 시사.</div>`);
+        } else if (uogVal <= 150) {
+          uogInterpPlain = 'Borderline (100–150): 경계성 NH4+ 배설';
+          alerts.push(`<div class="alert-card alert-amber"><strong>Urine Osmolar Gap 경계 (${uogVal.toFixed(0)} mOsm/kg, 추정 U-NH₄⁺ ≈ ${estNh4.toFixed(0)} mEq/L):</strong> 계산 U-Osm ${calcUOsm.toFixed(0)} vs 실측 ${muosm}. 경도 NH₄⁺ 배설 저하 가능 → Urine pH·임상경과와 종합 판단 필요.</div>`);
+        } else {
+          uogInterpPlain = 'Elevated (>150): 신장 NH4+ 배설 적절 (GI loss / 톨루엔 / DKA 등)';
+          alerts.push(`<div class="alert-card alert-blue"><strong>Urine Osmolar Gap 상승 (${uogVal.toFixed(0)} mOsm/kg, 추정 U-NH₄⁺ ≈ ${estNh4.toFixed(0)} mEq/L):</strong> 계산 U-Osm ${calcUOsm.toFixed(0)} vs 실측 ${muosm}. 신장 NH₄⁺ 배설 적절 → <strong>설사(GI loss), 톨루엔(Hippurate), DKA</strong> 등 비-RTA 원인 시사. <em>(알코올·만니톨·요소분해균 UTI 시 위상승 주의)</em></div>`);
+        }
+        uogPlain = `\n- Urine OG: ${uogVal.toFixed(0)} mOsm/kg (Calc ${calcUOsm.toFixed(0)}, Est. U-NH4+ ~${estNh4.toFixed(0)} mEq/L -> ${uogInterpPlain})`;
+
+        // Cross-check UAG vs UOG
+        if (uagVal !== null && uagVal >= 0 && uogVal > 150) {
+          alerts.push(`<div class="alert-card alert-red"><strong>UAG(+) vs UOG(&gt;150) 불일치 — UAG 위양성 주의:</strong> 신장 NH₄⁺ 배설은 충분하므로 <strong>RTA가 아닙니다</strong>. 소변 내 미측정 음이온(<strong>케톤체, 톨루엔 Hippurate, D-lactate, 고용량 페니실린</strong>) 존재가 강력히 시사됩니다.</div>`);
+          uogPlain += `\n  * [교차검토] UAG 양성이나 UOG 상승 -> 미측정 음이온(케톤/Hippurate/D-lactate)에 의한 UAG 위양성 시사 (RTA 배제)`;
+        } else if (uagVal !== null && uagVal < 0 && uogVal < 100) {
+          alerts.push(`<div class="alert-card alert-amber"><strong>UAG(−) vs UOG(&lt;100) 불일치:</strong> 소변 내 기타 양이온 또는 검체/단위(U-Urea mg/dL vs mmol/L) 입력 오류 여부를 확인하세요.</div>`);
         }
       }
 
@@ -1253,10 +1312,23 @@
       document.getElementById('abgOgSub').textContent = ogSub;
       document.getElementById('abgAlerts').innerHTML = alerts.join('');
 
-      lastAbgSummary = `[Acid-Base & Gap Analysis]
-- pH ${ph.toFixed(2)} / PaCO2 ${pco2} / HCO3- ${hco3} (Na ${na}, Cl ${cl}, Alb ${alb})
-- Interpretation: ${primary} (${compText})
-- Anion Gap: ${ag.toFixed(1)} / Alb-corrected cAG: ${cag.toFixed(1)} mEq/L${ddPlain}${ogPlain}${uagPlain}`;
+      lastAbgSummary = `[Acid-Base & Gap Analysis]\n- pH ${ph.toFixed(2)} / PaCO2 ${pco2} / HCO3- ${hco3} (Na ${na}, Cl ${cl}, Alb ${alb})\n- Interpretation: ${primary} (${compText})\n- Anion Gap: ${ag.toFixed(1)} / Alb-corrected cAG: ${cag.toFixed(1)} mEq/L${ddPlain}${ogPlain}${uagPlain}${uogPlain}`;
+    }
+
+    let uureaUnit = 'mg/dL';
+    function toggleUureaUnit() {
+      const inp = document.getElementById('abg_uurea');
+      const raw = inp.value;
+      if (uureaUnit === 'mg/dL') {
+        uureaUnit = 'mmol/L';
+        if (raw !== '') inp.value = (Number(raw) / 2.8).toFixed(1);
+        document.getElementById('uureaUnitLabel').textContent = '단위: mmol/L ⇄';
+      } else {
+        uureaUnit = 'mg/dL';
+        if (raw !== '') inp.value = Math.round(Number(raw) * 2.8);
+        document.getElementById('uureaUnitLabel').textContent = '단위: mg/dL ⇄';
+      }
+      calcAbg();
     }
 
     function resetAbg() {
@@ -1274,6 +1346,9 @@
       document.getElementById('abg_una').value = '';
       document.getElementById('abg_uk').value = '';
       document.getElementById('abg_ucl').value = '';
+      document.getElementById('abg_muosm').value = '';
+      document.getElementById('abg_uurea').value = '';
+      document.getElementById('abg_uglu').value = '0';
       calcAbg();
     }
 
@@ -1293,8 +1368,7 @@
         inp.value = Math.round(v / 0.0884);
         document.getElementById('ucrUnitLabel').textContent = '단위: mg/dL ⇄';
       }
-      calcAbg();
-    calcHypoK();
+      calcHypoK();
     }
 
     function calcHypoK() {
@@ -1969,6 +2043,7 @@
     }
 
     // Initial calculations
+    calcAbg();
     calcHypoK();
     calcCaaki();
     calcMaxContrast();
