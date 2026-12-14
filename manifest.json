@@ -1,0 +1,30 @@
+{
+  "name": "NephroRisk — 신장내과 임상 리스크 계산기",
+  "short_name": "NephroRisk",
+  "description": "신장내과 외래 및 협진용 모바일 임상 계산기 (산-염기/AG·OG, 저칼륨혈증 W/U, CA-AKI, KFRE 4/8-변수, Na/FWD, IgAN, SPARK, RCRI)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f4c81",
+  "lang": "ko",
+  "categories": [
+    "medical",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

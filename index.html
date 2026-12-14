@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NephroRisk" />
+  <title>NephroRisk — 신장내과 임상 리스크 계산기</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-dark: #0a365c;
+      --primary-light: #e0f2fe;
+      --accent: #0284c7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --low-bg: #dcfce7; --low-fg: #166534;
+      --mod-bg: #fef9c3; --mod-fg: #854d0e;
+      --high-bg: #ffedd5; --high-fg: #9a3412;
+      --vhigh-bg: #fee2e2; --vhigh-fg: #991b1b;
+      --radius: 14px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: calc(80px + var(--safe-bottom));
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--primary);
+      color: #fff;
+      padding: calc(12px + var(--safe-top)) 16px 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 14px; letter-spacing: -0.5px;
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+    .brand p { margin: 0; font-size: 11px; opacity: 0.85; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .pill-btn {
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pill-btn.install {
+      background: #38bdf8;
+      color: #082f49;
+      border-color: transparent;
+      display: none;
+    }
+    .offline-chip {
+      display: none;
+      font-size: 11px;
+      background: #f59e0b;
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .tabs-wrap {
+      position: sticky;
+      top: calc(58px + var(--safe-top));
+      z-index: 40;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .tabs-wrap::-webkit-scrollbar { display: none; }
+    .tabs {
+      display: flex;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 6px 10px;
+      gap: 6px;
+    }
+    .tab-btn {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15, 76, 129, 0.25);
+    }
+    main { max-width: 680px; margin: 0 auto; padding: 14px 12px 24px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 4px;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-sub { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+    .result-box {
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .result-box.low { background: var(--low-bg); color: var(--low-fg); border-color: #86efac; }
+    .result-box.mod { background: var(--mod-bg); color: var(--mod-fg); border-color: #fde047; }
+    .result-box.high { background: var(--high-bg); color: var(--high-fg); border-color: #fdba74; }
+    .result-box.vhigh { background: var(--vhigh-bg); color: var(--vhigh-fg); border-color: #fca5a5; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .metric-label { font-size: 11px; opacity: 0.85; font-weight: 600; }
+    .metric-val { font-size: 23px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.2; }
+    .metric-sub { font-size: 12px; margin-top: 2px; font-weight: 600; }
+    .copy-bar { display: flex; gap: 8px; margin-top: 10px; }
+    .btn-primary {
+      flex: 1;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 11px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 11px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    label.flabel {
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    input[type="number"], select {
+      width: 100%;
+      padding: 10px 11px;
+      font-size: 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    input[type="number"]:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+    .seg {
+      display: flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+    }
+    .seg button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .check-list { display: flex; flex-direction: column; gap: 7px; }
+    .check-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-item.checked { background: #eff6ff; border-color: #93c5fd; }
+    .check-left { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
+    .check-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; }
+    .pts-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .alert-card {
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      margin-top: 8px;
+      border-left: 4px solid;
+    }
+    .alert-red { background: #fef2f2; border-color: #dc2626; color: #7f1d1d; }
+    .alert-amber { background: #fffbeb; border-color: #d97706; color: #78350f; }
+    .alert-blue { background: #eff6ff; border-color: #2563eb; color: #1e3a8a; }
+    .alert-green { background: #f0fdf4; border-color: #16a34a; color: #14532d; }
+    .guide-list { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; color: #334155; }
+    .guide-list li { margin-bottom: 4px; }
+    .ref-note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+    .divider { border: 0; border-top: 1px dashed var(--border); margin: 12px 0; }
+    .toast {
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-row">
+      <div class="brand">
+        <div class="brand-badge">NR</div>
+        <div>
+          <h1>NephroRisk</h1>
+          <p>신장내과 임상 리스크 계산기 (Offline PWA v1.3)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="offlineChip" class="offline-chip">오프라인</span>
+        <button id="installBtn" class="pill-btn install">앱 설치</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs-wrap">
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="abg">산-염기 / AG·OG</button>
+      <button class="tab-btn" data-tab="hypok">저칼륨혈증 W/U</button>
+      <button class="tab-btn" data-tab="caaki">조영제 AKI</button>
+      <button class="tab-btn" data-tab="kfre">KFRE (4/8변수)</button>
+      <button class="tab-btn" data-tab="na">Na 교정 / FWD</button>
+      <button class="tab-btn" data-tab="igan">IgAN 예후</button>
+      <button class="tab-btn" data-tab="spark">OP-AKI (SPARK)</button>
+      <button class="tab-btn" data-tab="rcri">OP-심혈관/전해질</button>
+    </div>
+  </div>
+
+  <main>
+    <!-- ==================== TAB 0: HYPOKALEMIA WORKUP ==================== -->
+        <!-- ==================== TAB -1: ACID-BASE / AG / OG ==================== -->
+    <section id="tab-abg" class="panel active">
+      <div class="card">
+        <div class="card-title">산-염기 해석 · Anion Gap · Osmolar Gap</div>
+        <p class="card-sub">일차 장애 · 보상 반응(Winter 공식) · 알부민 보정 AG · Delta-Delta · Osmolar Gap · Urine AG</p>
+
+        <div id="abgResultBox" class="result-box high">
+          <div class="result-grid">
+            <div>
+              <div class="metric-label">일차 산-염기 판정</div>
+              <div class="metric-val" id="abgPrimaryVal" style="font-size:19px;">대사성 산증</div>
+              <div class="metric-sub" id="abgCompSub">보상 적절</div>
+            </div>
+            <div>
+              <div class="metric-label">보정 AG (cAG) / OG</div>
+              <div class="metric-val" id="abgAgVal">26.0</div>
+              <div class="metric-sub" id="abgOgSub">OG: 미입력</div>
+            </div>
+          </div>
+          <div class="copy-bar">
+            <button class="btn-primary" onclick="copyEMR('abg')">EMR / 협진용 해석 복사</button>
+            <button class="btn-secondary" onclick="resetAbg()">초기화</button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field">
+            <label class="flabel">동맥혈 pH</label>
+            <input type="number" id="abg_ph" value="7.28" min="6.80" max="7.80" step="0.01" oninput="calcAbg()" />
+          </div>
+          <div class="field">
+            <label class="flabel">PaCO₂ (mmHg)</label>
+            <input type="number" id="abg_pco2" value="26" min="10" max="120" step="1" oninput="calcAbg()" />
+          </div>
+          <div class="field">
+            <label class="flabel">HCO₃⁻ / tCO₂ (mEq/L)</label>
+            <input type="number" id="abg_hco3" value="12" min="2" max="60" step="0.5" oninput="calcAbg()" />
+          </div>
+          <div class="field">
+            <label class="flabel">호흡성 장애 경과</label>
+            <select id="abg_resp_dur" onchange="calcAbg()">
+              <option value="acute">급성 (Acute)</option>
+              <option value="chronic">만성 (Chronic)</option>
+            </select>
+          </div>
+        </div>
+
+        <hr class="divider" />
+        <div class="card-title" style="font-size:14px;">Anion Gap &amp; 알부민 보정 (Figge 공식)</div>
+        <div class="form-grid" style="margin:8px 0 10px;">
+          <div class="field">
+            <label class="flabel">혈청 Na⁺ (mEq/L)</label>
+            <input type="number" id="abg_na" value="140" min="100" max="180" step="1" oninput="calcAbg()" />
+          </div>
+          <div class="field">
+            <label class="flabel">혈청 Cl⁻ (mEq/L)</label>
+            <input type="number" id="abg_cl" value="102" min="60" max="150" step="1" oninput="calcAbg()" />
+          </div>
+          <div class="field full">
+            <label class="flabel">혈청 Albumin (g/dL, 정상 4.0 기준 보정)</label>
+            <input type="number" id="abg_alb" value="4.0" min="1.0" max="6.0" step="0.1" oninput="calcAbg()" />
+          </div>
+        </div>
+
+        <hr class="divider" />
+        <div class="card-title" style="font-size:14px;">Osmolar Gap (선택 — 독성 알코올 등 감별)</div>
+        <div class="form-grid" style="margin:8px 0 10px;">
+          <div class="field">
+            <label class="flabel">실측 Serum Osm (mOsm/kg)</label>
+            <input type="number" id="abg_mosm" placeholder="예: 315 (선택)" min="200" max="500" step="1" oninput="calcAbg()" />
+          </div>
+          <div class="field">
+            <label class="flabel">혈당 Glucose (mg/dL)</label>
+            <input type="number" id="abg_glu" value="100" min="20" max="1500" step="5" oninput="calcAbg()" />
+          </div>
+          <div class="field">
+            <label class="flabel">BUN (mg/dL)</label>
+            <input type="number" id="abg_bun" value="18" min="2" max="250" step="1" oninput="calcAbg()" />
+          </div>
+          <div class="field">
+            <label class="flabel">Ethanol (mg/dL, 선택)</label>
+            <input type="number" id="abg_etoh" value="0" min="0" max="600" step="5" oninput="calcAbg()" />
+          </div>
+        </div>
+
+        <hr class="divider" />
+        <div class="card-title" style="font-size:14px;">Urine Anion Gap (선택 — NAGMA 감별)</div>
+        <div class="form-grid" style="margin:8px 0 6px;">
+          <div class="field">
+            <label class="flabel">Spot U-Na⁺ (mEq/L)</label>
+            <input type="number" id="abg_una" placeholder="선택" min="0" max="300" oninput="calcAbg()" />
+          </div>
+          <div class="field">
+            <label class="flabel">Spot U-K⁺ (mEq/L)</label>
+            <input type="number" id="abg_uk" placeholder="선택" min="0" max="200" oninput="calcAbg()" />
+          </div>
+          <div class="field full">
+            <label class="flabel">Spot U-Cl⁻ (mEq/L)</label>
+            <input type="number" id="abg_ucl" placeholder="선택 (UAG = U-Na + U-K - U-Cl)" min="0" max="350" oninput="calcAbg()" />
+          </div>
+        </div>
+
+        <div id="abgAlerts"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">핵심 공식 &amp; 감별 참고</div>
+        <ul class="guide-list">
+          <li><strong>보정 AG (cAG):</strong> AG + 2.5 × (4.0 − Albumin) — 저알부민혈증 시 숨겨진 HAGMA 포착 필수.</li>
+          <li><strong>Delta-Delta (ΔAG/ΔHCO₃⁻):</strong> &lt;1 (HAGMA+NAGMA 동반), 1–2 (순수 HAGMA), &gt;2 (HAGMA+대사성 알칼리증 또는 만성 호흡성 산증 보상).</li>
+          <li><strong>HAGMA 감별 (GOLD MARK):</strong> Glycols(Ethylene/Propylene), Oxoproline(Acetaminophen), L-lactate, D-lactate, Methanol, Aspirin, Renal failure, Ketoacidosis.</li>
+          <li><strong>Osmolar Gap (&gt;10 mOsm/kg):</strong> Measured Osm − (2×Na + Glu/18 + BUN/2.8 + EtOH/4.6) → 독성 알코올(Methanol, Ethylene glycol, Isopropanol), Mannitol 감별.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="tab-hypok" class="panel">
+      <div class="card">
+        <div class="card-title">저칼륨혈증 감별진단 (Hypokalemia W/U)</div>
+        <p class="card-sub">Spot UKCR (Urine K⁺/Cr Ratio) · TTKG(보조) · 혈압/산-염기/U-Cl⁻ 기반 감별 및 보충 가이드</p>
+
+        <div id="hkResultBox" class="result-box high">
+          <div class="result-grid">
+            <div>
+              <div class="metric-label">Spot UKCR (주지표)</div>
+              <div class="metric-val" id="hkUkcrVal">0.0 mEq/g</div>
+              <div class="metric-sub" id="hkUkcrMmol">0.0 mEq/mmol Cr</div>
+            </div>
+            <div>
+              <div class="metric-label">신장 K⁺ 소실 판정</div>
+              <div class="metric-val" id="hkVerdict" style="font-size:19px;">신성 소실</div>
+              <div class="metric-sub" id="hkTtkgSub">TTKG: 미입력</div>
+            </div>
+          </div>
+          <div class="copy-bar">
+            <button class="btn-primary" onclick="copyEMR('hypok')">EMR / 협진용 W/U 복사</button>
+            <button class="btn-secondary" onclick="resetHypoK()">초기화</button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field">
+            <label class="flabel">혈청 K⁺ (mEq/L)</label>
+            <input type="number" id="hk_sk" value="2.8" min="1.0" max="5.0" step="0.1" oninput="calcHypoK()" />
+          </div>
+          <div class="field">
+            <label class="flabel">혈청 Mg²⁺ (mg/dL, 선택)</label>
+            <input type="number" id="hk_mg" value="1.8" min="0.4" max="4.0" step="0.1" oninput="calcHypoK()" />
+          </div>
+          <div class="field">
+            <label class="flabel">Spot Urine K⁺ (mEq/L)</label>
+            <input type="number" id="hk_uk" value="30" min="1" max="300" step="1" oninput="calcHypoK()" />
+          </div>
+          <div class="field">
+            <label class="flabel">
+              <span>Spot Urine Cr</span>
+              <span style="font-size:11px;color:var(--accent);cursor:pointer;" onclick="toggleUcrUnit()" id="ucrUnitLabel">단위: mg/dL ⇄</span>
+            </label>
+            <input type="number" id="hk_ucr" value="80" min="1" max="500" step="1" oninput="calcHypoK()" />
+          </div>
+        </div>
+
+        <!-- Optional TTKG inputs -->
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field">
+            <label class="flabel">Urine Osm (mOsm/kg, 선택)</label>
+            <input type="number" id="hk_uosm" placeholder="TTKG 계산 시 입력" min="50" max="1400" oninput="calcHypoK()" />
+          </div>
+          <div class="field">
+            <label class="flabel">Serum Osm (mOsm/kg, 선택)</label>
+            <input type="number" id="hk_sosm" value="290" min="200" max="400" oninput="calcHypoK()" />
+          </div>
+        </div>
+
+        <hr class="divider" />
+        <div class="card-title" style="font-size:14px;">임상 감별 분기 (혈압 · 산-염기 · Urine Cl⁻)</div>
+        <div class="form-grid" style="margin:8px 0 6px;">
+          <div class="field">
+            <label class="flabel">혈압 상태</label>
+            <select id="hk_bp" onchange="calcHypoK()">
+              <option value="norm">정상 혈압 / 저혈압</option>
+              <option value="htn">고혈압 동반 (HTN)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="flabel">산-염기 상태 (VBG/tCO₂)</label>
+            <select id="hk_ab" onchange="calcHypoK()">
+              <option value="alk">대사성 알칼리증 (HCO₃⁻ ↑)</option>
+              <option value="acid">대사성 산증 (HCO₃⁻ ↓)</option>
+              <option value="norm">정상 산-염기</option>
+            </select>
+          </div>
+          <div class="field full" id="hkUclField">
+            <label class="flabel">Spot Urine Cl⁻ (mEq/L — 정상혈압 대사성 알칼리증 분기)</label>
+            <select id="hk_ucl" onchange="calcHypoK()">
+              <option value="high">≥ 20 mEq/L (이뇨제 / Bartter / Gitelman / 저Mg)</option>
+              <option value="low">&lt; 20 mEq/L (구토 / NG 흡인 / 이전 이뇨제)</option>
+            </select>
+          </div>
+          <div class="field full" id="hkArrField" style="display:none;">
+            <label class="flabel">Renin / Aldosterone 패턴 (고혈압 동반 시)</label>
+            <select id="hk_arr" onchange="calcHypoK()">
+              <option value="unknown">검사 전 (ARR 선별검사 필요)</option>
+              <option value="low_high">저레닌 + 고알도스테론 (ARR ↑)</option>
+              <option value="high_high">고레닌 + 고알도스테론</option>
+              <option value="low_low">저레닌 + 저알도스테론</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="hkDiffAlerts"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">추정 K⁺ 결핍량 &amp; 안전 보충 가이드</div>
+        <div id="hkReplaceBox"></div>
+        <ul class="guide-list" style="margin-top:8px;">
+          <li><strong>UKCR 기준 (Lin et al., JASN 2004):</strong> <strong>&lt;13 mEq/g Cr</strong> (&lt;1.5 mEq/mmol) → 비신성 소실 또는 세포 내 이동 / <strong>≥13 mEq/g Cr</strong> → 신성 K⁺ 소실. (TTKG는 요소 재순환 한계로 보조 참고만 권장)</li>
+          <li><strong>IV 희석 수액:</strong> 5% DW는 인슐린 분비를 자극해 K⁺를 더 낮출 수 있으므로 <strong>0.9% NaCl 희석</strong>을 원칙으로 합니다.</li>
+          <li><strong>IV 속도 제한:</strong> 말초정맥 <strong>≤10 mEq/hr</strong> (농도 ≤40 mEq/L), 중증/심전도 변화 시 중심정맥+ECG 모니터링 하 <strong>20 mEq/hr</strong> (응급 시 최대 40 mEq/hr).</li>
+          <li><strong>저마그네슘혈증 교정:</strong> Mg²⁺ 결핍 시 ROMK 채널 억제 소실로 K⁺ 보충에 불응하므로 <strong>Mg²⁺ &lt;2.0 mg/dL 시 동시 보충</strong> 필수.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: CA-AKI (Mehran 2 & Classic) ==================== -->
+    <section id="tab-caaki" class="panel">
+      <div class="card">
+        <div class="card-title"><span>조영제 유발 AKI (CA-AKI) 위험도</span></div>
+        <p class="card-sub">Mehran 2 (2021 Lancet, 시술 전) 및 Mehran Classic (2004 JACC, 조영제량 포함)</p>
+
+        <div class="seg" style="margin-bottom:12px;">
+          <button id="btnMehran2" class="active" onclick="setCaakiMode('m2')">Mehran 2 (2021)</button>
+          <button id="btnMehran1" onclick="setCaakiMode('m1')">Mehran Classic (2004)</button>
+        </div>
+
+        <div id="caakiResultBox" class="result-box low">
+          <div class="result-grid">
+            <div>
+              <div class="metric-label" id="caakiScoreLabel">Mehran 2 점수</div>
+              <div class="metric-val" id="caakiScoreVal">0점</div>
+              <div class="metric-sub" id="caakiRiskGroup">저위험군 (Low)</div>
+            </div>
+            <div>
+              <div class="metric-label" id="caakiProbLabel">예측 CA-AKI 위험</div>
+              <div class="metric-val" id="caakiProbVal">2.0%</div>
+              <div class="metric-sub" id="caakiSubInfo">Model 1 (시술 전)</div>
+            </div>
+          </div>
+          <div class="copy-bar">
+            <button class="btn-primary" onclick="copyEMR('caaki')">EMR / 협진용 결과 복사</button>
+            <button class="btn-secondary" onclick="resetCaaki()">초기화</button>
+          </div>
+        </div>
+
+        <div id="m2Inputs">
+          <div class="form-grid" style="margin-bottom:10px;">
+            <div class="field full">
+              <label class="flabel">임상 양상 (Clinical Presentation)</label>
+              <select id="m2_pres" onchange="calcCaaki()">
+                <option value="0">무증상 / 안정형 협심증 (0점)</option>
+                <option value="2">불안정형 협심증 (+2점)</option>
+                <option value="4">NSTEMI (+4점)</option>
+                <option value="8">STEMI (+8점)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="flabel">기저 eGFR (mL/min/1.73m²)</label>
+              <select id="m2_egfr" onchange="calcCaaki()">
+                <option value="0">≥ 60 (0점)</option>
+                <option value="1">30 – 59 (+1점)</option>
+                <option value="4">&lt; 30 (+4점)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="flabel">당뇨병 (Diabetes)</label>
+              <select id="m2_dm" onchange="calcCaaki()">
+                <option value="0">없음 (0점)</option>
+                <option value="1">비인슐린 치료 (+1점)</option>
+                <option value="2">인슐린 치료 (+2점)</option>
+              </select>
+            </div>
+          </div>
+          <div class="check-list">
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="m2_lvef" onchange="calcCaaki()">LVEF &lt; 40%</span><span class="pts-tag">+2점</span></label>
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="m2_hb" onchange="calcCaaki()">Hemoglobin &lt; 11 g/dL</span><span class="pts-tag">+1점</span></label>
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="m2_glu" onchange="calcCaaki()">기저 혈당 ≥ 150 mg/dL</span><span class="pts-tag">+1점</span></label>
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="m2_chf" onchange="calcCaaki()">내원 시 울혈성 심부전 (CHF)</span><span class="pts-tag">+1점</span></label>
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="m2_age" onchange="calcCaaki()">연령 &gt; 75세</span><span class="pts-tag">+1점</span></label>
+          </div>
+        </div>
+
+        <div id="m1Inputs" style="display:none;">
+          <div class="form-grid" style="margin-bottom:10px;">
+            <div class="field">
+              <label class="flabel">조영제 투여량 (mL)</label>
+              <input type="number" id="m1_vol" value="100" min="0" step="10" oninput="calcCaaki()" />
+            </div>
+            <div class="field">
+              <label class="flabel">신기능 기준 (택 1)</label>
+              <select id="m1_renal" onchange="calcCaaki()">
+                <option value="0">eGFR ≥ 60 / SCr ≤ 1.5 (0점)</option>
+                <option value="2">eGFR 40 – 59 (+2점)</option>
+                <option value="4">eGFR 20 – 39 또는 SCr &gt; 1.5 (+4점)</option>
+                <option value="6">eGFR &lt; 20 (+6점)</option>
+              </select>
+            </div>
+          </div>
+          <div class="check-list">
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="m1_hypo" onchange="calcCaaki()">저혈압 (SBP &lt;80 mmHg ≥1hr / 승압제)</span><span class="pts-tag">+5점</span></label>
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="m1_iabp" onchange="calcCaaki()">IABP 사용</span><span class="pts-tag">+5점</span></label>
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="m1_chf" onchange="calcCaaki()">CHF (NYHA III/IV 또는 폐부종)</span><span class="pts-tag">+5점</span></label>
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="m1_age" onchange="calcCaaki()">연령 &gt; 75세</span><span class="pts-tag">+4점</span></label>
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="m1_anemia" onchange="calcCaaki()">빈혈 (Hct 남 &lt;39%, 여 &lt;36%)</span><span class="pts-tag">+3점</span></label>
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="m1_dm" onchange="calcCaaki()">당뇨병 (Diabetes)</span><span class="pts-tag">+3점</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">최대 허용 조영제량 계산기</div>
+        <p class="card-sub">Laskey/KDIGO 비율 및 Cigarroa 공식</p>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field">
+            <label class="flabel">eGFR (mL/min/1.73m²)</label>
+            <input type="number" id="mc_egfr" value="45" min="5" max="150" oninput="calcMaxContrast()" />
+          </div>
+          <div class="field">
+            <label class="flabel">체중 (kg)</label>
+            <input type="number" id="mc_wt" value="65" min="20" max="200" oninput="calcMaxContrast()" />
+          </div>
+          <div class="field full">
+            <label class="flabel">혈청 크레아티닌 SCr (mg/dL)</label>
+            <input type="number" id="mc_scr" value="1.6" min="0.3" max="15" step="0.1" oninput="calcMaxContrast()" />
+          </div>
+        </div>
+        <div class="alert-card alert-blue" id="mcResult"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">임상 예방 프로토콜 (KDIGO / ACR / PRESERVE)</div>
+        <ul class="guide-list">
+          <li><strong>수액요법 (고위험 eGFR &lt;30–45):</strong> 등장성 식염수(0.9% NaCl) 1 mL/kg/hr 시술 전 3–4시간 ~ 시술 후 4–6시간 (심부전/체액과다 시 0.5 mL/kg/hr 감량).</li>
+          <li><strong>약물 조정:</strong> NSAIDs 중단. <strong>Metformin</strong>은 eGFR &lt;30 또는 동맥조영/AKI 위험 시 시술 당일~48시간 중단 후 신기능 확인 뒤 재개.</li>
+          <li><strong>NAC / NaHCO₃:</strong> PRESERVE 연구 결과 0.9% NaCl 대비 우월성 없음 → 일상적 투여 비권고.</li>
+          <li><strong>추적 관찰:</strong> 시술 후 48–72시간 내 SCr 재검.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: KFRE (4-Variable & 8-Variable) ==================== -->
+    <section id="tab-kfre" class="panel">
+      <div class="card">
+        <div class="card-title">KFRE (4-변수 / 8-변수 신부전 위험 방정식)</div>
+        <p class="card-sub">Tangri et al., JAMA 2016 (CKD Stage 3–5, eGFR &lt;60 대상)</p>
+
+        <div class="seg" style="margin-bottom:8px;">
+          <button id="kfreVar4" class="active" onclick="setKfreVars(4)">4-변수 (기본)</button>
+          <button id="kfreVar8" onclick="setKfreVars(8)">8-변수 (Alb/P/HCO₃/Ca 추가)</button>
+        </div>
+
+        <div class="seg" style="margin-bottom:12px;">
+          <button id="kfreNonNA" class="active" onclick="setKfreRegion('non_na')">비북미 / 한국 보정 (권장)</button>
+          <button id="kfreNA" onclick="setKfreRegion('na')">북미 (North America)</button>
+        </div>
+
+        <div id="kfreResultBox" class="result-box low">
+          <div class="result-grid">
+            <div>
+              <div class="metric-label">2년 ESKD 위험</div>
+              <div class="metric-val" id="kfre2yr">0.0%</div>
+              <div class="metric-sub" id="kfre2Guide">-</div>
+            </div>
+            <div>
+              <div class="metric-label">5년 ESKD 위험</div>
+              <div class="metric-val" id="kfre5yr">0.0%</div>
+              <div class="metric-sub" id="kfre5Guide">-</div>
+            </div>
+          </div>
+          <div class="copy-bar">
+            <button class="btn-primary" onclick="copyEMR('kfre')">EMR용 결과 복사</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label class="flabel">연령 (세)</label>
+            <input type="number" id="kfre_age" value="65" min="18" max="100" oninput="calcKfre()" />
+          </div>
+          <div class="field">
+            <label class="flabel">성별</label>
+            <select id="kfre_sex" onchange="calcKfre()">
+              <option value="1">남성 (Male)</option>
+              <option value="0">여성 (Female)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="flabel">eGFR (mL/min/1.73m²)</label>
+            <input type="number" id="kfre_egfr" value="35" min="5" max="60" step="1" oninput="calcKfre()" />
+          </div>
+          <div class="field">
+            <label class="flabel">
+              <span>uACR</span>
+              <span style="font-size:11px;color:var(--accent);cursor:pointer;" onclick="toggleAcrUnit()" id="acrUnitLabel">단위: mg/g ⇄</span>
+            </label>
+            <input type="number" id="kfre_acr" value="300" min="1" max="10000" step="1" oninput="calcKfre()" />
+          </div>
+        </div>
+
+        <div id="kfre8Extra" class="form-grid" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+          <div class="field">
+            <label class="flabel">혈청 Albumin (g/dL)</label>
+            <input type="number" id="kfre_alb" value="4.0" min="1.5" max="6.0" step="0.1" oninput="calcKfre()" />
+          </div>
+          <div class="field">
+            <label class="flabel">혈청 Phosphorus (mg/dL)</label>
+            <input type="number" id="kfre_phos" value="3.9" min="1.0" max="12.0" step="0.1" oninput="calcKfre()" />
+          </div>
+          <div class="field">
+            <label class="flabel">혈청 Bicarbonate / tCO₂ (mEq/L)</label>
+            <input type="number" id="kfre_bicarb" value="24" min="8" max="40" step="0.5" oninput="calcKfre()" />
+          </div>
+          <div class="field">
+            <label class="flabel">혈청 Calcium (mg/dL)</label>
+            <input type="number" id="kfre_ca" value="9.3" min="5.0" max="14.0" step="0.1" oninput="calcKfre()" />
+          </div>
+        </div>
+
+        <div class="alert-card alert-blue" id="kfreAction" style="margin-top:12px;"></div>
+        <p class="ref-note">KDIGO 2024 기준: 5년 위험 ≥3–5% 신장내과 의뢰, 2년 위험 &gt;10% 다학제 교육, 2년 위험 &gt;20–40% 투석 접근로/이식 준비 고려.</p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: Free Water Deficit / Na Correction ==================== -->
+    <section id="tab-na" class="panel">
+      <div class="card">
+        <div class="card-title">Free Water Deficit &amp; Na⁺ 교정 속도 계산기</div>
+        <p class="card-sub">Adrogué-Madias &amp; Edelman 원리 기반 고나트륨혈증·저나트륨혈증 수액 처방</p>
+
+        <div class="seg" style="margin-bottom:12px;">
+          <button id="btnNaHyper" class="active" onclick="setNaMode('hyper')">고나트륨혈증 (FWD)</button>
+          <button id="btnNaHypo" onclick="setNaMode('hypo')">저나트륨혈증 (Na 교정)</button>
+        </div>
+
+        <div id="naResultBox" class="result-box mod">
+          <div class="result-grid">
+            <div>
+              <div class="metric-label" id="naMetric1Label">Free Water Deficit</div>
+              <div class="metric-val" id="naMetric1Val">0.0 L</div>
+              <div class="metric-sub" id="naMetric1Sub">TBW: 36.0 L</div>
+            </div>
+            <div>
+              <div class="metric-label" id="naMetric2Label">권장 주입 속도</div>
+              <div class="metric-val" id="naMetric2Val">0 mL/hr</div>
+              <div class="metric-sub" id="naMetric2Sub">1L당 ΔNa: 0.0 mEq/L</div>
+            </div>
+          </div>
+          <div class="copy-bar">
+            <button class="btn-primary" onclick="copyEMR('na')">EMR / 처방용 결과 복사</button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field">
+            <label class="flabel">체중 (kg)</label>
+            <input type="number" id="na_wt" value="65" min="20" max="200" step="1" oninput="calcNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">TBW 계수 (성별/연령)</label>
+            <select id="na_tbw_f" onchange="calcNa()">
+              <option value="0.6">성인 남성 (0.6)</option>
+              <option value="0.5" selected>성인 여성 / 고령 남성 (0.5)</option>
+              <option value="0.45">고령 여성 (0.45)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="flabel">현재 혈청 Na⁺ (mEq/L)</label>
+            <input type="number" id="na_cur" value="154" min="95" max="195" step="1" oninput="calcNa()" />
+          </div>
+          <div class="field" id="naTargetField">
+            <label class="flabel" id="naTargetLabel">목표 혈청 Na⁺ (mEq/L)</label>
+            <input type="number" id="na_tgt" value="140" min="110" max="160" step="1" oninput="calcNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel" id="naRateLabel">24시간 목표 하강량 (mEq/L)</label>
+            <input type="number" id="na_delta24" value="8" min="1" max="15" step="1" oninput="calcNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">투여 수액 선택</label>
+            <select id="na_fluid" onchange="calcNa()"></select>
+          </div>
+        </div>
+
+        <div id="naHypoExtras" style="display:none; margin-bottom:10px;">
+          <div class="form-grid" style="margin-bottom:8px;">
+            <div class="field full">
+              <label class="flabel">수액 1L당 추가 KCl (Edelman 방정식 반영)</label>
+              <select id="na_kcl" onchange="calcNa()">
+                <option value="0">KCl 미추가 (+0 mEq/L)</option>
+                <option value="20">KCl 20 mEq/L 추가</option>
+                <option value="40">KCl 40 mEq/L 추가</option>
+              </select>
+            </div>
+          </div>
+          <div class="check-list">
+            <label class="check-item"><span class="check-left"><input type="checkbox" id="na_ods_risk" onchange="calcNa()">ODS 고위험군 (Na ≤105, 알코올, 저K⁺, 영양실조, 간경변)</span></label>
+          </div>
+        </div>
+
+        <div id="naGuidance"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: International IgAN Prediction Tool ==================== -->
+    <section id="tab-igan" class="panel">
+      <div class="card">
+        <div class="card-title">International IgAN Prediction Tool</div>
+        <p class="card-sub">Barbour et al., JAMA Intern Med 2019 (조직검사 시점 기준, eGFR ≥50% 감소 또는 ESKD)</p>
+
+        <div class="seg" style="margin-bottom:12px;">
+          <button id="iganNoRace" class="active" onclick="setIganModel('no_race')">인종 미포함 모델</button>
+          <button id="iganWithRace" onclick="setIganModel('with_race')">인종 포함 모델</button>
+        </div>
+
+        <div id="iganResultBox" class="result-box mod">
+          <div class="result-grid">
+            <div>
+              <div class="metric-label" id="iganHorizonLabel">5년(60개월) 진행 위험</div>
+              <div class="metric-val" id="iganRiskVal">0.0%</div>
+              <div class="metric-sub" id="iganRiskTier">-</div>
+            </div>
+            <div>
+              <div class="metric-label">계산된 MAP</div>
+              <div class="metric-val" id="iganMapVal">93.3</div>
+              <div class="metric-sub">mmHg</div>
+            </div>
+          </div>
+          <div class="copy-bar">
+            <button class="btn-primary" onclick="copyEMR('igan')">EMR용 결과 복사</button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field">
+            <label class="flabel">조직검사 시 eGFR</label>
+            <input type="number" id="igan_egfr" value="65" min="10" max="150" oninput="calcIgan()" />
+          </div>
+          <div class="field">
+            <label class="flabel">연령 (세)</label>
+            <input type="number" id="igan_age" value="38" min="18" max="90" oninput="calcIgan()" />
+          </div>
+          <div class="field">
+            <label class="flabel">수축기 혈압 SBP (mmHg)</label>
+            <input type="number" id="igan_sbp" value="130" min="70" max="240" oninput="calcIgan()" />
+          </div>
+          <div class="field">
+            <label class="flabel">이완기 혈압 DBP (mmHg)</label>
+            <input type="number" id="igan_dbp" value="80" min="40" max="150" oninput="calcIgan()" />
+          </div>
+          <div class="field">
+            <label class="flabel">단백뇨 (g/day)</label>
+            <input type="number" id="igan_prot" value="1.2" min="0.05" max="20" step="0.1" oninput="calcIgan()" />
+          </div>
+          <div class="field">
+            <label class="flabel">예측 기간 (개월, 12–80)</label>
+            <input type="number" id="igan_months" value="60" min="12" max="80" step="6" oninput="calcIgan()" />
+          </div>
+          <div class="field full" id="iganRaceField" style="display:none;">
+            <label class="flabel">인종 (Race/Ethnicity)</label>
+            <select id="igan_race" onchange="calcIgan()">
+              <option value="other">Other / Korean (기타 동아시아 포함)</option>
+              <option value="japanese">Japanese</option>
+              <option value="chinese">Chinese</option>
+              <option value="white">Caucasian / White</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field"><label class="flabel">M (Mesangial)</label><select id="igan_m" onchange="calcIgan()"><option value="0">M0</option><option value="1" selected>M1</option></select></div>
+          <div class="field"><label class="flabel">E (Endocapillary)</label><select id="igan_e" onchange="calcIgan()"><option value="0" selected>E0</option><option value="1">E1</option></select></div>
+          <div class="field"><label class="flabel">S (Segmental)</label><select id="igan_s" onchange="calcIgan()"><option value="0">S0</option><option value="1" selected>S1</option></select></div>
+          <div class="field"><label class="flabel">T (Tubular atrophy)</label><select id="igan_t" onchange="calcIgan()"><option value="0">T0 (0-25%)</option><option value="1" selected>T1 (26-50%)</option><option value="2">T2 (&gt;50%)</option></select></div>
+        </div>
+
+        <div class="check-list">
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="igan_rasb" checked onchange="calcIgan()">조직검사 시 RAS 차단제(ACEi/ARB) 사용</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="igan_is" onchange="calcIgan()">조직검사 시 면역억제제 사용</span></label>
+        </div>
+        <p class="ref-note">참고: 신약(SGLT2i, TRF-budesonide, Sparsentan 등) 도입 이전 코호트 기반이므로 최신 치료 환자에서는 위험도가 다소 과대추정될 수 있습니다.</p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: OP-AKI (SPARK Index) ==================== -->
+    <section id="tab-spark" class="panel">
+      <div class="card">
+        <div class="card-title">수술 후 AKI 예측 (SPARK Index)</div>
+        <p class="card-sub">Park et al., JASN 2019 — 비심장수술(Non-cardiac surgery) 대상 한국 코호트 개발·검증</p>
+
+        <div id="sparkResultBox" class="result-box low">
+          <div class="result-grid">
+            <div>
+              <div class="metric-label">SPARK 점수 / 등급</div>
+              <div class="metric-val" id="sparkScoreVal">0점 (Class A)</div>
+              <div class="metric-sub" id="sparkRiskDesc">저위험군</div>
+            </div>
+            <div>
+              <div class="metric-label">예상 수술 후 AKI</div>
+              <div class="metric-val" id="sparkAkiRate">&lt; 2%</div>
+              <div class="metric-sub" id="sparkCritRate">중증 AKI(Stage≥2/투석/사망): &lt;2%</div>
+            </div>
+          </div>
+          <div class="copy-bar">
+            <button class="btn-primary" onclick="copyEMR('spark')">협진 회신용 복사</button>
+            <button class="btn-secondary" onclick="resetSpark()">초기화</button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field">
+            <label class="flabel">연령 (세)</label>
+            <select id="sp_age" onchange="calcSpark()">
+              <option value="0">&lt; 40세 (0점)</option>
+              <option value="6">40 – 59세 (+6점)</option>
+              <option value="9" selected>60 – 79세 (+9점)</option>
+              <option value="13">≥ 80세 (+13점)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="flabel">기저 eGFR</label>
+            <select id="sp_egfr" onchange="calcSpark()">
+              <option value="0">≥ 60 (0점)</option>
+              <option value="8" selected>45 – 59 (+8점)</option>
+              <option value="15">30 – 44 (+15점)</option>
+              <option value="22">15 – 29 (+22점)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="flabel">성별</label>
+            <select id="sp_sex" onchange="calcSpark()">
+              <option value="0">여성 (0점)</option>
+              <option value="8" selected>남성 (+8점)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="flabel">예상 수술 시간 (시간, ×5점)</label>
+            <input type="number" id="sp_dur" value="2" min="0.5" max="15" step="0.5" oninput="calcSpark()" />
+          </div>
+        </div>
+
+        <div class="check-list">
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="sp_alb_u" onchange="calcSpark()">요단백/알부민뇨 (Dipstick ≥1+)</span><span class="pts-tag">+6점</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="sp_emerg" onchange="calcSpark()">응급 수술 (Emergency)</span><span class="pts-tag">+7점</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="sp_dm" onchange="calcSpark()">당뇨병 (DM)</span><span class="pts-tag">+4점</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="sp_raas" onchange="calcSpark()">RAAS 차단제 복용 (ACEi/ARB)</span><span class="pts-tag">+6점</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="sp_hypoalb" onchange="calcSpark()">저알부민혈증 (&lt; 3.5 g/dL)</span><span class="pts-tag">+8점</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="sp_anemia" onchange="calcSpark()">빈혈 (여 &lt;12, 남 &lt;13 g/dL)</span><span class="pts-tag">+4점</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="sp_hypona" onchange="calcSpark()">저나트륨혈증 (Na &lt; 135 mEq/L)</span><span class="pts-tag">+3점</span></label>
+        </div>
+
+        <div class="alert-card alert-blue" id="sparkAdvice" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: OP-Cardiovascular (RCRI) & Safety ==================== -->
+    <section id="tab-rcri" class="panel">
+      <div class="card">
+        <div class="card-title">수술 전 심혈관 위험 (RCRI) &amp; 전해질·투석 안전</div>
+        <p class="card-sub">Lee RCRI (CCS 2017 기준 30일 MACE/사망) + 신장내과 협진 필수 체크</p>
+
+        <div id="rcriResultBox" class="result-box low">
+          <div class="result-grid">
+            <div>
+              <div class="metric-label">RCRI 점수</div>
+              <div class="metric-val" id="rcriScoreVal">0점</div>
+              <div class="metric-sub" id="rcriTier">저위험 (Low)</div>
+            </div>
+            <div>
+              <div class="metric-label">30일 MI/심정지/사망</div>
+              <div class="metric-val" id="rcriRiskVal">3.9%</div>
+              <div class="metric-sub">CCS 2017 메타분석</div>
+            </div>
+          </div>
+          <div class="copy-bar">
+            <button class="btn-primary" onclick="copyEMR('rcri')">협진 회신용 복사</button>
+            <button class="btn-secondary" onclick="resetRcri()">초기화</button>
+          </div>
+        </div>
+
+        <div class="check-list" style="margin-bottom:14px;">
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="rc_surg" onchange="calcRcri()">고위험 수술 (복강내, 흉강내, 서혜상부 혈관)</span><span class="pts-tag">+1</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="rc_ihd" onchange="calcRcri()">허혈성 심질환 병력 (MI, 협심증, Q파 등)</span><span class="pts-tag">+1</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="rc_chf" onchange="calcRcri()">울혈성 심부전 (CHF) 병력</span><span class="pts-tag">+1</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="rc_cvd" onchange="calcRcri()">뇌혈관질환 병력 (Stroke / TIA)</span><span class="pts-tag">+1</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="rc_ins" onchange="calcRcri()">수술 전 인슐린 치료 당뇨</span><span class="pts-tag">+1</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="rc_scr" onchange="calcRcri()">수술 전 SCr &gt; 2.0 mg/dL</span><span class="pts-tag">+1</span></label>
+        </div>
+
+        <div class="card-title" style="font-size:14px; margin-top:4px;">전해질 · 투석 · 약물 안전 체크</div>
+        <div class="form-grid" style="margin:8px 0 10px;">
+          <div class="field"><label class="flabel">혈청 K⁺ (mEq/L)</label><input type="number" id="sf_k" value="4.5" step="0.1" min="2.0" max="9.0" oninput="calcRcri()" /></div>
+          <div class="field"><label class="flabel">혈청 Na⁺ (mEq/L)</label><input type="number" id="sf_na" value="138" step="1" min="100" max="170" oninput="calcRcri()" /></div>
+          <div class="field"><label class="flabel">혈청 tCO₂ / HCO₃⁻</label><input type="number" id="sf_hco3" value="23" step="1" min="5" max="45" oninput="calcRcri()" /></div>
+          <div class="field">
+            <label class="flabel">투석 여부</label>
+            <select id="sf_dial" onchange="calcRcri()">
+              <option value="none">비투석 (Non-dialysis)</option>
+              <option value="hd">혈액투석 (HD)</option>
+              <option value="pd">복막투석 (PD)</option>
+            </select>
+          </div>
+        </div>
+        <div class="check-list">
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="sf_sglt2" onchange="calcRcri()">SGLT2 억제제 복용 중</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="sf_metf" onchange="calcRcri()">Metformin 복용 중</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="sf_raas" onchange="calcRcri()">ACEi / ARB 복용 중</span></label>
+        </div>
+
+        <div id="safetyAlerts"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast">클립보드에 복사되었습니다</div>
+
+  <script>
+    // ---------- PWA Service Worker & Install Prompt ----------
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice.outcome === 'accepted') installBtn.style.display = 'none';
+      deferredPrompt = null;
+    });
+
+    function updateOnlineStatus() {
+      document.getElementById('offlineChip').style.display = navigator.onLine ? 'none' : 'inline-block';
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    updateOnlineStatus();
+
+    // ---------- Tab Navigation ----------
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function syncCheckStyles() {
+      document.querySelectorAll('.check-item').forEach((item) => {
+        const cb = item.querySelector('input[type="checkbox"]');
+        if (cb) item.classList.toggle('checked', cb.checked);
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2100);
+    }
+
+    // ---------- -1. ACID-BASE / ANION GAP / OSMOLAR GAP ----------
+    let lastAbgSummary = '';
+
+    function calcAbg() {
+      const ph = Number(document.getElementById('abg_ph').value) || 7.40;
+      const pco2 = Number(document.getElementById('abg_pco2').value) || 40;
+      const hco3 = Number(document.getElementById('abg_hco3').value) || 24;
+      const dur = document.getElementById('abg_resp_dur').value;
+      const na = Number(document.getElementById('abg_na').value) || 140;
+      const cl = Number(document.getElementById('abg_cl').value) || 104;
+      const alb = Number(document.getElementById('abg_alb').value) || 4.0;
+
+      const mosmRaw = document.getElementById('abg_mosm').value;
+      const glu = Number(document.getElementById('abg_glu').value) || 100;
+      const bun = Number(document.getElementById('abg_bun').value) || 18;
+      const etoh = Number(document.getElementById('abg_etoh').value) || 0;
+
+      const unaRaw = document.getElementById('abg_una').value;
+      const ukRaw = document.getElementById('abg_uk').value;
+      const uclRaw = document.getElementById('abg_ucl').value;
+
+      // 1. Anion Gap & Albumin-Corrected AG
+      const ag = na - (cl + hco3);
+      const cag = ag + 2.5 * (4.0 - alb);
+      const isHagma = cag > 12.0;
+
+      // 2. Primary Disorder & Compensation
+      let primary = '정상 산-염기';
+      let compText = '특이 보상 이상 없음';
+      let boxCls = 'low';
+      const alerts = [];
+
+      if (ph < 7.35) {
+        boxCls = ph < 7.20 ? 'vhigh' : 'high';
+        if (hco3 < 22 && pco2 > 45) {
+          primary = '혼합성 산증 (대사성 + 호흡성)';
+          compText = 'HCO₃⁻ ↓ & PaCO₂ ↑ 동시 존재';
+        } else if (hco3 < 22) {
+          primary = isHagma ? '대사성 산증 (HAGMA)' : '대사성 산증 (NAGMA)';
+          const expLow = 1.5 * hco3 + 8 - 2;
+          const expHigh = 1.5 * hco3 + 8 + 2;
+          if (pco2 < expLow) compText = `Winter 예상 ${expLow.toFixed(0)}–${expHigh.toFixed(0)} → 호흡성 알칼리증 동반`;
+          else if (pco2 > expHigh) compText = `Winter 예상 ${expLow.toFixed(0)}–${expHigh.toFixed(0)} → 호흡성 산증 동반`;
+          else compText = `Winter 예상 ${expLow.toFixed(0)}–${expHigh.toFixed(0)} → 호흡 보상 적절`;
+        } else if (pco2 > 45) {
+          primary = dur === 'acute' ? '급성 호흡성 산증' : '만성 호흡성 산증';
+          const dPco2 = (pco2 - 40) / 10;
+          const expHco3 = dur === 'acute' ? (24 + 1 * dPco2) : (24 + 3.5 * dPco2);
+          const tol = dur === 'acute' ? 2 : 3;
+          if (hco3 < expHco3 - tol) compText = `예상 HCO₃⁻ ${expHco3.toFixed(1)} → 대사성 산증 동반`;
+          else if (hco3 > expHco3 + tol) compText = `예상 HCO₃⁻ ${expHco3.toFixed(1)} → 대사성 알칼리증 동반`;
+          else compText = `예상 HCO₃⁻ ${expHco3.toFixed(1)} ± ${tol} → 신장 보상 적절`;
+        } else {
+          primary = '산혈증 (경계성)';
+        }
+      } else if (ph > 7.45) {
+        boxCls = ph > 7.55 ? 'vhigh' : 'mod';
+        if (hco3 > 26 && pco2 < 35) {
+          primary = '혼합성 알칼리증 (대사성 + 호흡성)';
+          compText = 'HCO₃⁻ ↑ & PaCO₂ ↓ 동시 존재';
+        } else if (hco3 > 26) {
+          primary = '대사성 알칼리증';
+          const expPco2 = 0.7 * (hco3 - 24) + 40;
+          if (pco2 < expPco2 - 5) compText = `예상 PaCO₂ ${expPco2.toFixed(0)}±5 → 호흡성 알칼리증 동반`;
+          else if (pco2 > expPco2 + 5) compText = `예상 PaCO₂ ${expPco2.toFixed(0)}±5 → 호흡성 산증 동반`;
+          else compText = `예상 PaCO₂ ${expPco2.toFixed(0)}±5 → 호흡 보상 적절`;
+        } else if (pco2 < 35) {
+          primary = dur === 'acute' ? '급성 호흡성 알칼리증' : '만성 호흡성 알칼리증';
+          const dPco2 = (40 - pco2) / 10;
+          const expHco3 = dur === 'acute' ? (24 - 2 * dPco2) : (24 - 4.5 * dPco2);
+          const tol = 2.5;
+          if (hco3 < expHco3 - tol) compText = `예상 HCO₃⁻ ${expHco3.toFixed(1)} → 대사성 산증 동반`;
+          else if (hco3 > expHco3 + tol) compText = `예상 HCO₃⁻ ${expHco3.toFixed(1)} → 대사성 알칼리증 동반`;
+          else compText = `예상 HCO₃⁻ ${expHco3.toFixed(1)} ± 2.5 → 신장 보상 적절`;
+        } else {
+          primary = '알칼리혈증 (경계성)';
+        }
+      } else {
+        if (isHagma) {
+          boxCls = 'mod';
+          primary = '정상 pH + 숨겨진 HAGMA';
+          compText = '혼합성 장애(예: HAGMA + 대사성 알칼리증/호흡성 알칼리증) 의심';
+        } else if (pco2 < 35 || pco2 > 45 || hco3 < 22 || hco3 > 26) {
+          boxCls = 'mod';
+          primary = '정상 pH (혼합성/완전보상 의심)';
+          compText = `PaCO₂ ${pco2}, HCO₃⁻ ${hco3} — 반대 방향 장애 공존 가능`;
+        }
+      }
+
+      // 3. Delta-Delta when cAG > 12
+      let ddPlain = '';
+      if (isHagma) {
+        const dAg = cag - 12.0;
+        const dHco3 = 24.0 - hco3;
+        if (dHco3 > 0.5) {
+          const dd = dAg / dHco3;
+          let ddInterp = '';
+          if (dd < 1.0) ddInterp = '<strong>HAGMA + NAGMA 동반</strong> (예: 설사, RTA, 생리식염수 과다)';
+          else if (dd <= 2.0) ddInterp = '<strong>순수 HAGMA</strong> (유산산증은 보통 1.0–1.6)';
+          else ddInterp = '<strong>HAGMA + 대사성 알칼리증</strong> (구토/이뇨제) 또는 만성 호흡성 산증 보상 동반';
+          alerts.push(`<div class="alert-card alert-amber"><strong>HAGMA (AG ${ag.toFixed(1)}, 보정 cAG ${cag.toFixed(1)}):</strong> ΔAG/ΔHCO₃⁻ = <strong>${dd.toFixed(2)}</strong> → ${ddInterp}</div>`);
+          ddPlain = `, Delta-Delta ${dd.toFixed(2)}`;
+        } else {
+          alerts.push(`<div class="alert-card alert-amber"><strong>HAGMA (AG ${ag.toFixed(1)}, 보정 cAG ${cag.toFixed(1)}):</strong> HCO₃⁻가 24 이상으로 <strong>대사성 알칼리증 동반</strong>이 강하게 시사됩니다.</div>`);
+          ddPlain = ', HAGMA + 대사성 알칼리증 동반';
+        }
+      } else {
+        alerts.push(`<div class="alert-card alert-blue"><strong>정상 Anion Gap:</strong> AG ${ag.toFixed(1)} / 알부민 보정 cAG <strong>${cag.toFixed(1)}</strong> mEq/L (기준 ≤12).</div>`);
+      }
+
+      // 4. Osmolar Gap
+      let ogSub = 'OG: 미입력';
+      let ogPlain = '';
+      const calcOsm = 2 * na + (glu / 18) + (bun / 2.8) + (etoh / 4.6);
+      if (mosmRaw !== '' && Number(mosmRaw) > 0) {
+        const mosm = Number(mosmRaw);
+        const og = mosm - calcOsm;
+        ogSub = `OG: ${og.toFixed(1)} (계산 ${calcOsm.toFixed(0)})`;
+        ogPlain = `
+- Osmolar Gap: ${og.toFixed(1)} mOsm/kg (Measured ${mosm} - Calc ${calcOsm.toFixed(1)})`;
+        if (og > 10) {
+          alerts.push(`<div class="alert-card alert-red"><strong>Osmolar Gap 상승 (${og.toFixed(1)} mOsm/kg, 계산치 ${calcOsm.toFixed(1)}):</strong> 독성 알코올(<strong>Methanol, Ethylene glycol, Isopropanol</strong>), Mannitol, Propylene glycol 감별 필수!</div>`);
+        } else {
+          alerts.push(`<div class="alert-card alert-green"><strong>Osmolar Gap 정상 (${og.toFixed(1)} mOsm/kg):</strong> 계산 Osm ${calcOsm.toFixed(1)} vs 실측 ${mosm} mOsm/kg.</div>`);
+        }
+      }
+
+      // 5. Urine Anion Gap (optional)
+      let uagPlain = '';
+      if (unaRaw !== '' && ukRaw !== '' && uclRaw !== '') {
+        const uag = Number(unaRaw) + Number(ukRaw) - Number(uclRaw);
+        uagPlain = `
+- Urine AG: ${uag.toFixed(0)} mEq/L (${uag < 0 ? 'Negative: GI loss 시사' : 'Positive: RTA 시사'})`;
+        if (uag < 0) {
+          alerts.push(`<div class="alert-card alert-blue"><strong>Urine Anion Gap 음성 (${uag.toFixed(0)} mEq/L):</strong> 신장 NH₄⁺ 배설 적절 → <strong>위장관 HCO₃⁻ 소실(설사 등)</strong> 시사.</div>`);
+        } else {
+          alerts.push(`<div class="alert-card alert-amber"><strong>Urine Anion Gap 양성 (${uag.toFixed(0)} mEq/L):</strong> 신장 NH₄⁺ 배설 장애 → <strong>Distal RTA (Type 1) 또는 Type 4 RTA</strong> 시사 (단, 케톤뇨/배설되지 않는 음이온 존재 시 위양성 주의).</div>`);
+        }
+      }
+
+      const box = document.getElementById('abgResultBox');
+      box.className = 'result-box ' + boxCls;
+      document.getElementById('abgPrimaryVal').textContent = primary;
+      document.getElementById('abgCompSub').textContent = compText;
+      document.getElementById('abgAgVal').textContent = cag.toFixed(1);
+      document.getElementById('abgOgSub').textContent = ogSub;
+      document.getElementById('abgAlerts').innerHTML = alerts.join('');
+
+      lastAbgSummary = `[Acid-Base & Gap Analysis]
+- pH ${ph.toFixed(2)} / PaCO2 ${pco2} / HCO3- ${hco3} (Na ${na}, Cl ${cl}, Alb ${alb})
+- Interpretation: ${primary} (${compText})
+- Anion Gap: ${ag.toFixed(1)} / Alb-corrected cAG: ${cag.toFixed(1)} mEq/L${ddPlain}${ogPlain}${uagPlain}`;
+    }
+
+    function resetAbg() {
+      document.getElementById('abg_ph').value = '7.28';
+      document.getElementById('abg_pco2').value = '26';
+      document.getElementById('abg_hco3').value = '12';
+      document.getElementById('abg_resp_dur').value = 'acute';
+      document.getElementById('abg_na').value = '140';
+      document.getElementById('abg_cl').value = '102';
+      document.getElementById('abg_alb').value = '4.0';
+      document.getElementById('abg_mosm').value = '';
+      document.getElementById('abg_glu').value = '100';
+      document.getElementById('abg_bun').value = '18';
+      document.getElementById('abg_etoh').value = '0';
+      document.getElementById('abg_una').value = '';
+      document.getElementById('abg_uk').value = '';
+      document.getElementById('abg_ucl').value = '';
+      calcAbg();
+    }
+
+    // ---------- 0. HYPOKALEMIA WORKUP ----------
+    let ucrUnit = 'mg/dL';
+    let lastHypoKSummary = '';
+
+    function toggleUcrUnit() {
+      const inp = document.getElementById('hk_ucr');
+      const v = Number(inp.value) || 0;
+      if (ucrUnit === 'mg/dL') {
+        ucrUnit = 'mmol/L';
+        inp.value = (v * 0.0884).toFixed(1);
+        document.getElementById('ucrUnitLabel').textContent = '단위: mmol/L ⇄';
+      } else {
+        ucrUnit = 'mg/dL';
+        inp.value = Math.round(v / 0.0884);
+        document.getElementById('ucrUnitLabel').textContent = '단위: mg/dL ⇄';
+      }
+      calcAbg();
+    calcHypoK();
+    }
+
+    function calcHypoK() {
+      const sk = Number(document.getElementById('hk_sk').value) || 2.8;
+      const mg = Number(document.getElementById('hk_mg').value);
+      const uk = Math.max(0.1, Number(document.getElementById('hk_uk').value) || 1);
+      const ucrRaw = Math.max(0.1, Number(document.getElementById('hk_ucr').value) || 1);
+      const ucrMgDl = ucrUnit === 'mg/dL' ? ucrRaw : (ucrRaw / 0.0884);
+      const uosm = Number(document.getElementById('hk_uosm').value);
+      const sosm = Number(document.getElementById('hk_sosm').value) || 290;
+
+      // UKCR: mEq/g Cr = U_K (mEq/L) / (U_Cr (mg/dL) * 0.01 g/L)
+      const ukcrG = (uk * 100) / ucrMgDl;
+      const ukcrMmol = ukcrG / 8.84;
+      const isRenal = ukcrG >= 13;
+
+      // TTKG (optional)
+      let ttkgText = 'TTKG: 미입력 (U-Osm 선택)';
+      let ttkgPlain = '';
+      if (uosm > 0 && sosm > 0 && sk > 0) {
+        if (uosm <= sosm) {
+          ttkgText = 'TTKG: 부적합 (U-Osm ≤ S-Osm)';
+        } else {
+          const ttkg = (uk / sk) * (sosm / uosm);
+          ttkgText = `TTKG: ${ttkg.toFixed(1)} (${ttkg >= 3 ? '신성 소실 시사' : '보존 적절'})`;
+          ttkgPlain = `, TTKG ${ttkg.toFixed(1)}`;
+        }
+      }
+
+      const box = document.getElementById('hkResultBox');
+      box.className = 'result-box';
+      if (sk < 2.5) box.classList.add('vhigh');
+      else if (isRenal) box.classList.add('high');
+      else box.classList.add('mod');
+
+      document.getElementById('hkUkcrVal').textContent = `${ukcrG.toFixed(1)} mEq/g`;
+      document.getElementById('hkUkcrMmol').textContent = `${ukcrMmol.toFixed(2)} mEq/mmol Cr (Spot U-K ${uk})`;
+      document.getElementById('hkVerdict').textContent = isRenal ? '신성 소실 (Renal)' : '비신성 / 이동';
+      document.getElementById('hkTtkgSub').textContent = ttkgText;
+
+      // Toggle branching fields
+      const bp = document.getElementById('hk_bp').value;
+      const ab = document.getElementById('hk_ab').value;
+      document.getElementById('hkUclField').style.display = (isRenal && bp === 'norm' && ab === 'alk') ? 'flex' : 'none';
+      document.getElementById('hkArrField').style.display = (isRenal && bp === 'htn') ? 'flex' : 'none';
+
+      const alerts = [];
+      let ddxPlain = '';
+
+      if (!isNaN(mg) && mg > 0 && mg < 1.8) {
+        alerts.push(`<div class="alert-card alert-red"><strong>저마그네슘혈증 동반 (Mg²⁺ ${mg} mg/dL):</strong> 신장 ROMK 채널 통한 K⁺ 소실 지속 → Mg²⁺ 동시 교정 없이 K⁺ 회복 불가!</div>`);
+      }
+
+      if (!isRenal) {
+        if (ab === 'acid') {
+          ddxPlain = '비신성 소실 + 대사성 산증: 설사(Diarrhea), 하제 남용, 장루/장누공';
+          alerts.push(`<div class="alert-card alert-blue"><strong>주요 감별 (UKCR &lt;13 + 산증):</strong> <strong>하부 위장관 소실</strong> (설사, 하제 남용, 장루/빌러스 선종) 최우선 고려.</div>`);
+        } else {
+          ddxPlain = '세포 내 이동(TPP, 인슐린, β2-agonist, 재급식증후군) 또는 이전 구토/이뇨제·섭취부족';
+          alerts.push(`<div class="alert-card alert-blue"><strong>주요 감별 (UKCR &lt;13):</strong> <strong>세포 내 이동(Transcellular shift)</strong> — <strong>갑상선중독 주기성 마비(TPP, TFT 확인 필수)</strong>, 인슐린, β₂-agonist, 재급식증후군. 또는 섭취 부족·이전 구토/이뇨제 중단 후 회복기.</div>`);
+        }
+      } else {
+        if (bp === 'htn') {
+          const arr = document.getElementById('hk_arr').value;
+          if (arr === 'low_high') {
+            ddxPlain = '원발성 알도스테론증(PA) — 부신선종/양측과형성 확진검사 및 부신 CT 필요';
+            alerts.push(`<div class="alert-card alert-amber"><strong>저레닌 + 고알도스테론 (ARR ↑):</strong> <strong>원발성 알도스테론증(Primary Aldosteronism)</strong> 유력 → 생리식염수 부하검사 등 확진검사 및 부신 CT 고려.</div>`);
+          } else if (arr === 'high_high') {
+            ddxPlain = '이차성 알도스테론증: 신동맥협착(RAS), 악성고혈압, 레닌분비종양';
+            alerts.push(`<div class="alert-card alert-amber"><strong>고레닌 + 고알도스테론:</strong> <strong>신동맥협착(RAS)</strong>, 악성고혈압, 레닌분비종양 감별 (신동맥 도플러/CTA 고려).</div>`);
+          } else if (arr === 'low_low') {
+            ddxPlain = '저레닌+저알도스테론: Liddle 증후군, AME, 감초(Licorice), Cushing 증후군, CAH';
+            alerts.push(`<div class="alert-card alert-amber"><strong>저레닌 + 저알도스테론:</strong> <strong>Liddle 증후군</strong>, <strong>AME</strong>, <strong>감초/한약(Licorice) 복용</strong>, Cushing 증후군(24h U-free cortisol), CAH(11β/17α-OH 결핍) 감별.</div>`);
+          } else {
+            ddxPlain = '고혈압 + 신성 K 소실: Plasma Renin Activity & Aldosterone (ARR) 선별검사 권고';
+            alerts.push(`<div class="alert-card alert-amber"><strong>고혈압 + 신성 K⁺ 소실:</strong> <strong>Plasma Renin &amp; Aldosterone (ARR)</strong> 검사 시행 권고 (가급적 K⁺ 교정 후 채혈 — 저K⁺ 자체로 알도스테론 위음성 가능).</div>`);
+          }
+        } else {
+          if (ab === 'acid') {
+            ddxPlain = '정상혈압 + 대사성 산증 + 신성 K 소실: Type 1 (Distal) / Type 2 (Proximal) RTA, DKA, Acetazolamide';
+            alerts.push(`<div class="alert-card alert-amber"><strong>정상혈압 + 대사성 산증:</strong> <strong>Distal(Type 1) / Proximal(Type 2) RTA</strong> (Urine pH, Urine AG, Urine Osmolal Gap 확인), Acetazolamide, DKA, 요관장루술 감별.</div>`);
+          } else if (ab === 'alk') {
+            const ucl = document.getElementById('hk_ucl').value;
+            if (ucl === 'low') {
+              ddxPlain = '정상혈압 + 대사성 알칼리증 + U-Cl <20: 구토, NG 흡인, 이전 이뇨제 사용';
+              alerts.push(`<div class="alert-card alert-blue"><strong>Urine Cl⁻ &lt;20 mEq/L:</strong> <strong>구토(Vomiting)</strong>, 비위관 흡인, 이전 이뇨제 사용(Remote diuretics), Cl⁻-losing diarrhea → 0.9% NaCl + KCl 보충에 반응.</div>`);
+            } else {
+              ddxPlain = '정상혈압 + 대사성 알칼리증 + U-Cl ≥20: 현재 이뇨제(Loop/Thiazide), Gitelman(저Ca뇨), Bartter(정상/고Ca뇨), 저Mg';
+              alerts.push(`<div class="alert-card alert-amber"><strong>Urine Cl⁻ ≥20 mEq/L:</strong> <strong>현재 이뇨제 복용(Loop/Thiazide)</strong> 배제 후 <strong>Gitelman</strong> vs <strong>Bartter 증후군</strong> 감별 → <strong>Spot Urine Ca/Cr</strong> 확인 (Gitelman: 저칼슘뇨 &lt;0.07 mg/mg + 저Mg / Bartter: 정상~고칼슘뇨).</div>`);
+            }
+          } else {
+            ddxPlain = '정상혈압 + 정상 산-염기 + 신성 K 소실: 저Mg, 항생제(Aminoglycoside/Amphotericin B/Penicillin), Cisplatin, 이뇨제 초기';
+            alerts.push(`<div class="alert-card alert-blue"><strong>정상혈압 + 정상 산-염기:</strong> <strong>저마그네슘혈증</strong>, 약물(Cisplatin, Amphotericin B, Aminoglycoside, 고용량 Penicillin), 초기 이뇨제 사용 감별.</div>`);
+          }
+        }
+      }
+      document.getElementById('hkDiffAlerts').innerHTML = alerts.join('');
+
+      // Replacement estimate
+      let repHtml = '';
+      if (sk < 2.5) {
+        repHtml = `<div class="alert-card alert-red"><strong>중증 저칼륨혈증 (K⁺ ${sk}):</strong> 추정 총 결핍 <strong>&gt;400–600 mEq</strong>. 즉시 <strong>12-lead ECG</strong> 시행(U파, ST하강, QT연장/부정맥). ECG 모니터링 하 IV KCl (0.9% NaCl 희석, 10–20 mEq/hr) + 가능 시 경구 KCl 병행, q2–4h K⁺ 추적.</div>`;
+      } else if (sk < 3.0) {
+        repHtml = `<div class="alert-card alert-amber"><strong>중등도 저칼륨혈증 (K⁺ ${sk}):</strong> 추정 총 결핍 <strong>약 200–400 mEq</strong>. 경구 KCl 40–80 mEq/day 분복(선호) 또는 금식/증상 시 IV KCl 10 mEq/hr (0.9% NaCl 희석).</div>`;
+      } else if (sk < 3.5) {
+        repHtml = `<div class="alert-card alert-blue"><strong>경도 저칼륨혈증 (K⁺ ${sk}):</strong> 추정 총 결핍 <strong>약 100–200 mEq</strong>. 경구 KCl 20–40 mEq/day 보충 및 원인 교정.</div>`;
+      } else {
+        repHtml = `<div class="alert-card alert-green">혈청 K⁺ ${sk} mEq/L — 현재 정상 하한 이상입니다.</div>`;
+      }
+      document.getElementById('hkReplaceBox').innerHTML = repHtml;
+
+      lastHypoKSummary = `[Hypokalemia Workup]\n- Serum K+ ${sk} mEq/L${(!isNaN(mg) && mg > 0) ? `, Mg2+ ${mg} mg/dL` : ''}\n- Spot U-K ${uk} mEq/L, U-Cr ${ucrMgDl.toFixed(0)} mg/dL -> UKCR ${ukcrG.toFixed(1)} mEq/g (${ukcrMmol.toFixed(2)} mEq/mmol)${ttkgPlain}\n- Verdict: ${isRenal ? 'Renal K+ wasting (UKCR ≥13)' : 'Extrarenal loss / Transcellular shift (UKCR <13)'}\n- Ddx: ${ddxPlain}\n- Plan: KCl 보충(IV 시 0.9% NaCl 희석), Mg2+ 확인·교정 및 원인 감별검사 진행`;
+    }
+
+    function resetHypoK() {
+      document.getElementById('hk_sk').value = '2.8';
+      document.getElementById('hk_mg').value = '1.8';
+      document.getElementById('hk_uk').value = '30';
+      document.getElementById('hk_ucr').value = ucrUnit === 'mg/dL' ? '80' : '7.1';
+      document.getElementById('hk_uosm').value = '';
+      document.getElementById('hk_sosm').value = '290';
+      document.getElementById('hk_bp').value = 'norm';
+      document.getElementById('hk_ab').value = 'alk';
+      document.getElementById('hk_ucl').value = 'high';
+      document.getElementById('hk_arr').value = 'unknown';
+      calcHypoK();
+    }
+
+    // ---------- 1. CA-AKI (Mehran 2 & Classic) ----------
+    let caakiMode = 'm2';
+    let lastCaakiSummary = '';
+
+    function setCaakiMode(mode) {
+      caakiMode = mode;
+      document.getElementById('btnMehran2').classList.toggle('active', mode === 'm2');
+      document.getElementById('btnMehran1').classList.toggle('active', mode === 'm1');
+      document.getElementById('m2Inputs').style.display = mode === 'm2' ? 'block' : 'none';
+      document.getElementById('m1Inputs').style.display = mode === 'm1' ? 'block' : 'none';
+      calcCaaki();
+    }
+
+    function calcCaaki() {
+      syncCheckStyles();
+      const box = document.getElementById('caakiResultBox');
+      box.className = 'result-box';
+
+      if (caakiMode === 'm2') {
+        let score = 0;
+        score += Number(document.getElementById('m2_pres').value);
+        score += Number(document.getElementById('m2_egfr').value);
+        score += Number(document.getElementById('m2_dm').value);
+        if (document.getElementById('m2_lvef').checked) score += 2;
+        if (document.getElementById('m2_hb').checked) score += 1;
+        if (document.getElementById('m2_glu').checked) score += 1;
+        if (document.getElementById('m2_chf').checked) score += 1;
+        if (document.getElementById('m2_age').checked) score += 1;
+
+        let tier = '저위험군 (Low)', prob = '2.0%', cls = 'low';
+        if (score >= 12) { tier = '초고위험군 (Very High)'; prob = '52.9%'; cls = 'vhigh'; }
+        else if (score >= 8) { tier = '고위험군 (High)'; prob = '22.6%'; cls = 'high'; }
+        else if (score >= 3) { tier = '중등도 위험군 (Moderate)'; prob = '7.1%'; cls = 'mod'; }
+
+        box.classList.add(cls);
+        document.getElementById('caakiScoreLabel').textContent = 'Mehran 2 점수 (Model 1)';
+        document.getElementById('caakiScoreVal').textContent = score + '점';
+        document.getElementById('caakiRiskGroup').textContent = tier;
+        document.getElementById('caakiProbLabel').textContent = '예측 CA-AKI 위험';
+        document.getElementById('caakiProbVal').textContent = prob;
+        document.getElementById('caakiSubInfo').textContent = '2021 Lancet 기준';
+
+        lastCaakiSummary = `[CA-AKI Risk: Mehran 2 (2021)]\n- Score: ${score}점 (${tier})\n- Predicted CA-AKI Risk: ${prob}\n- Plan: 고위험군 시술 전후 0.9% NaCl 수액요법, 조영제 최소화, Metformin/NSAIDs 조정 및 48-72hr SCr 추적`;
+      } else {
+        let score = 0;
+        const vol = Math.max(0, Number(document.getElementById('m1_vol').value) || 0);
+        score += Math.floor(vol / 100);
+        score += Number(document.getElementById('m1_renal').value);
+        if (document.getElementById('m1_hypo').checked) score += 5;
+        if (document.getElementById('m1_iabp').checked) score += 5;
+        if (document.getElementById('m1_chf').checked) score += 5;
+        if (document.getElementById('m1_age').checked) score += 4;
+        if (document.getElementById('m1_anemia').checked) score += 3;
+        if (document.getElementById('m1_dm').checked) score += 3;
+
+        let tier = '저위험군 (≤5)', prob = '7.5%', dial = '투석 0.04%', cls = 'low';
+        if (score >= 16) { tier = '초고위험군 (≥16)'; prob = '57.3%'; dial = '투석 12.6%'; cls = 'vhigh'; }
+        else if (score >= 11) { tier = '고위험군 (11–15)'; prob = '26.1%'; dial = '투석 1.09%'; cls = 'high'; }
+        else if (score >= 6) { tier = '중등도 위험군 (6–10)'; prob = '14.0%'; dial = '투석 0.12%'; cls = 'mod'; }
+
+        box.classList.add(cls);
+        document.getElementById('caakiScoreLabel').textContent = 'Mehran Classic 점수';
+        document.getElementById('caakiScoreVal').textContent = score + '점';
+        document.getElementById('caakiRiskGroup').textContent = tier;
+        document.getElementById('caakiProbLabel').textContent = '예측 CIN 위험';
+        document.getElementById('caakiProbVal').textContent = prob;
+        document.getElementById('caakiSubInfo').textContent = dial;
+
+        lastCaakiSummary = `[CA-AKI Risk: Mehran Classic (2004)]\n- Score: ${score}점 (${tier}, 조영제 ${vol}mL 반영)\n- Predicted CIN: ${prob} (${dial})\n- Plan: 등장성 수액요법, 신독성 약물 회피, 48-72hr SCr 추적`;
+      }
+    }
+
+    function resetCaaki() {
+      document.getElementById('m2_pres').value = '0';
+      document.getElementById('m2_egfr').value = '0';
+      document.getElementById('m2_dm').value = '0';
+      ['m2_lvef','m2_hb','m2_glu','m2_chf','m2_age','m1_hypo','m1_iabp','m1_chf','m1_age','m1_anemia','m1_dm'].forEach(id => {
+        document.getElementById(id).checked = false;
+      });
+      document.getElementById('m1_vol').value = '100';
+      document.getElementById('m1_renal').value = '0';
+      calcCaaki();
+    }
+
+    function calcMaxContrast() {
+      const egfr = Math.max(1, Number(document.getElementById('mc_egfr').value) || 0);
+      const wt = Math.max(1, Number(document.getElementById('mc_wt').value) || 0);
+      const scr = Math.max(0.1, Number(document.getElementById('mc_scr').value) || 1);
+      const laskey3 = Math.round(egfr * 3);
+      const laskey2 = Math.round(egfr * 2);
+      const cigarroa = Math.min(300, Math.round((5 * wt) / scr));
+      document.getElementById('mcResult').innerHTML =
+        `<strong>Laskey / KDIGO 기준:</strong> 일반 &lt; <strong>${laskey3} mL</strong> (3×eGFR) / 고위험 &lt; <strong>${laskey2} mL</strong> (2×eGFR)<br>` +
+        `<strong>Cigarroa 공식:</strong> 최대 <strong>${cigarroa} mL</strong> [(5×체중)/SCr, 상한 300 mL]`;
+    }
+
+    // ---------- 2. KFRE (4-Variable & 8-Variable) ----------
+    let kfreVars = 4;
+    let kfreRegion = 'non_na';
+    let acrUnit = 'mg/g';
+    let lastKfreSummary = '';
+
+    function setKfreVars(v) {
+      kfreVars = v;
+      document.getElementById('kfreVar4').classList.toggle('active', v === 4);
+      document.getElementById('kfreVar8').classList.toggle('active', v === 8);
+      document.getElementById('kfre8Extra').style.display = v === 8 ? 'grid' : 'none';
+      calcKfre();
+    }
+
+    function setKfreRegion(r) {
+      kfreRegion = r;
+      document.getElementById('kfreNonNA').classList.toggle('active', r === 'non_na');
+      document.getElementById('kfreNA').classList.toggle('active', r === 'na');
+      calcKfre();
+    }
+
+    function toggleAcrUnit() {
+      const inp = document.getElementById('kfre_acr');
+      const v = Number(inp.value) || 0;
+      if (acrUnit === 'mg/g') {
+        acrUnit = 'mg/mmol';
+        inp.value = (v / 8.84).toFixed(1);
+        document.getElementById('acrUnitLabel').textContent = '단위: mg/mmol ⇄';
+      } else {
+        acrUnit = 'mg/g';
+        inp.value = Math.round(v * 8.84);
+        document.getElementById('acrUnitLabel').textContent = '단위: mg/g ⇄';
+      }
+      calcKfre();
+    }
+
+    function calcKfre() {
+      const age = Number(document.getElementById('kfre_age').value) || 65;
+      const male = Number(document.getElementById('kfre_sex').value);
+      const egfr = Math.max(1, Number(document.getElementById('kfre_egfr').value) || 35);
+      let acr = Math.max(0.1, Number(document.getElementById('kfre_acr').value) || 1);
+      const acrMgG = acrUnit === 'mg/g' ? acr : acr * 8.84;
+
+      let lp = 0, s0_2 = 0, s0_5 = 0, extraTxt = '';
+      if (kfreVars === 4) {
+        lp = -0.2201 * (age / 10 - 7.036)
+           + 0.2467 * (male - 0.5642)
+           - 0.5567 * (egfr / 5 - 7.222)
+           + 0.4510 * (Math.log(acrMgG) - 5.137);
+        s0_2 = kfreRegion === 'non_na' ? 0.9878 : 0.9832;
+        s0_5 = kfreRegion === 'non_na' ? 0.9570 : 0.9365;
+      } else {
+        const alb = Number(document.getElementById('kfre_alb').value) || 4.0;
+        const phos = Number(document.getElementById('kfre_phos').value) || 3.9;
+        const bicarb = Number(document.getElementById('kfre_bicarb').value) || 24;
+        const ca = Number(document.getElementById('kfre_ca').value) || 9.3;
+        lp = -0.1992 * (age / 10 - 7.036)
+           + 0.1602 * (male - 0.5642)
+           - 0.4919 * (egfr / 5 - 7.222)
+           + 0.3364 * (Math.log(acrMgG) - 5.137)
+           - 0.3441 * (alb - 3.997)
+           + 0.2604 * (phos - 3.916)
+           - 0.07354 * (bicarb - 25.57)
+           - 0.2228 * (ca - 9.355);
+        s0_2 = kfreRegion === 'non_na' ? 0.9827 : 0.9780;
+        s0_5 = kfreRegion === 'non_na' ? 0.9245 : 0.9301;
+        extraTxt = `, Alb ${alb}, P ${phos}, HCO3 ${bicarb}, Ca ${ca}`;
+      }
+
+      const r2 = Math.min(99.9, Math.max(0.0, (1 - Math.pow(s0_2, Math.exp(lp))) * 100));
+      const r5 = Math.min(99.9, Math.max(0.0, (1 - Math.pow(s0_5, Math.exp(lp))) * 100));
+
+      const box = document.getElementById('kfreResultBox');
+      box.className = 'result-box';
+      let actionText = '';
+      if (r2 >= 20) {
+        box.classList.add('vhigh');
+        actionText = '<strong>매우 높음 (2년 ≥20%):</strong> 신대체요법(투석 접근로 AVF/PD 도관 또는 선제적 이식) 구체적 계획 권고.';
+      } else if (r2 >= 10) {
+        box.classList.add('high');
+        actionText = '<strong>높음 (2년 10–20%):</strong> 다학제 CKD 교육 및 합병증(빈혈, CKD-MBD, 산증) 집중 관리 권고.';
+      } else if (r5 >= 5) {
+        box.classList.add('mod');
+        actionText = '<strong>중등도 (5년 ≥5%):</strong> 신장내과 정기 추적 및 신보호 약물(RAASi, SGLT2i 등) 최적화 권고.';
+      } else {
+        box.classList.add('low');
+        actionText = '<strong>저위험 (5년 &lt;5%):</strong> 혈압·당뇨·단백뇨 표준 관리 및 정기 추적.';
+      }
+
+      document.getElementById('kfre2yr').textContent = r2.toFixed(1) + '%';
+      document.getElementById('kfre5yr').textContent = r5.toFixed(1) + '%';
+      document.getElementById('kfre2Guide').textContent = r2 >= 20 ? 'KRT/접근로 준비' : (r2 >= 10 ? '다학제 관리' : '추적 관찰');
+      document.getElementById('kfre5Guide').textContent = r5 >= 5 ? '신장내과 의뢰 기준 충족' : '표준 관리';
+      document.getElementById('kfreAction').innerHTML = actionText;
+
+      lastKfreSummary = `[KFRE ${kfreVars}-Variable (${kfreRegion === 'non_na' ? 'Non-NA/Korea' : 'NA'})]\n- Age ${age}/${male ? 'M' : 'F'}, eGFR ${egfr}, uACR ${Math.round(acrMgG)} mg/g${extraTxt}\n- 2-yr ESKD Risk: ${r2.toFixed(1)}% / 5-yr ESKD Risk: ${r5.toFixed(1)}%`;
+    }
+
+    // ---------- 3. Free Water Deficit & Na Correction ----------
+    let naMode = 'hyper';
+    let lastNaSummary = '';
+
+    const hyperFluids = [
+      { name: '5% DW (Na 0 mEq/L)', na: 0 },
+      { name: '0.225% NaCl (Na 38.5 mEq/L)', na: 38.5 },
+      { name: '0.45% NaCl (Na 77 mEq/L)', na: 77 },
+      { name: 'Hartmann / LR (Na 130 mEq/L)', na: 130 }
+    ];
+    const hypoFluids = [
+      { name: '3% NaCl (Na 513 mEq/L)', na: 513 },
+      { name: '2% NaCl (Na 342 mEq/L)', na: 342 },
+      { name: '0.9% NaCl (Na 154 mEq/L)', na: 154 }
+    ];
+
+    function populateNaFluids() {
+      const sel = document.getElementById('na_fluid');
+      const list = naMode === 'hyper' ? hyperFluids : hypoFluids;
+      sel.innerHTML = list.map((f, i) => `<option value="${f.na}" ${i===0?'selected':''}>${f.name}</option>`).join('');
+    }
+
+    function setNaMode(mode) {
+      naMode = mode;
+      document.getElementById('btnNaHyper').classList.toggle('active', mode === 'hyper');
+      document.getElementById('btnNaHypo').classList.toggle('active', mode === 'hypo');
+      document.getElementById('naHypoExtras').style.display = mode === 'hypo' ? 'block' : 'none';
+      document.getElementById('naTargetField').style.display = mode === 'hyper' ? 'flex' : 'none';
+      if (mode === 'hyper') {
+        document.getElementById('na_cur').value = '154';
+        document.getElementById('na_tgt').value = '140';
+        document.getElementById('na_delta24').value = '8';
+        document.getElementById('naRateLabel').textContent = '24시간 목표 하강량 (mEq/L)';
+      } else {
+        document.getElementById('na_cur').value = '118';
+        document.getElementById('na_delta24').value = '6';
+        document.getElementById('naRateLabel').textContent = '24시간 목표 상승량 (mEq/L)';
+      }
+      populateNaFluids();
+      calcNa();
+    }
+
+    function calcNa() {
+      syncCheckStyles();
+      const wt = Math.max(20, Number(document.getElementById('na_wt').value) || 65);
+      const f = Number(document.getElementById('na_tbw_f').value) || 0.5;
+      const tbw = wt * f;
+      const cur = Number(document.getElementById('na_cur').value) || 140;
+      const delta24 = Math.max(1, Number(document.getElementById('na_delta24').value) || 6);
+      const fluidNa = Number(document.getElementById('na_fluid').value);
+      const fluidText = document.getElementById('na_fluid').options[document.getElementById('na_fluid').selectedIndex]?.text || '';
+      const box = document.getElementById('naResultBox');
+      box.className = 'result-box';
+
+      if (naMode === 'hyper') {
+        const tgt = Number(document.getElementById('na_tgt').value) || 140;
+        const fwd = cur > tgt ? tbw * ((cur / tgt) - 1) : 0;
+        const dNaPerL = (fluidNa - cur) / (tbw + 1);
+        const absDNa = Math.abs(dNaPerL);
+        const liters24 = absDNa > 0.01 ? (delta24 / absDNa) : 0;
+        const mlPerHr = Math.round((liters24 * 1000) / 24);
+        const hoursTotal = fwd > 0 && absDNa > 0 ? Math.round(((cur - tgt) / delta24) * 24) : 0;
+
+        box.classList.add(delta24 > 10 ? 'vhigh' : (cur >= 155 ? 'high' : 'mod'));
+        document.getElementById('naMetric1Label').textContent = 'Free Water Deficit';
+        document.getElementById('naMetric1Val').textContent = fwd.toFixed(2) + ' L';
+        document.getElementById('naMetric1Sub').textContent = `TBW: ${tbw.toFixed(1)} L (총 약 ${hoursTotal}hr 소요)`;
+        document.getElementById('naMetric2Label').textContent = '권장 주입 속도';
+        document.getElementById('naMetric2Val').textContent = mlPerHr + ' mL/hr';
+        document.getElementById('naMetric2Sub').textContent = `1L당 ΔNa: ${dNaPerL.toFixed(2)} mEq/L (${liters24.toFixed(1)} L/24h)`;
+
+        let warn = '';
+        if (delta24 > 10) {
+          warn += `<div class="alert-card alert-red"><strong>과교정 주의:</strong> 만성 고나트륨혈증(&gt;48h)은 뇌부종 예방 위해 <strong>≤8–10 mEq/L/24h</strong> 하강을 권고합니다.</div>`;
+        }
+        warn += `<div class="alert-card alert-blue"><strong>임상 처방 팁:</strong> 위 속도는 순수 결핍 보정치입니다. <strong>불감손실(700–1000 mL/day)</strong>과 진행 중인 자유수 손실(요붕증·발열·설사)은 별도로 합산하고 4–6시간마다 Na⁺를 재검하세요.</div>`;
+        document.getElementById('naGuidance').innerHTML = warn;
+
+        lastNaSummary = `[Hypernatremia: FWD & Correction]\n- Wt ${wt}kg (TBW ${tbw.toFixed(1)}L), Na+ ${cur} -> Target ${tgt} mEq/L\n- Free Water Deficit: ${fwd.toFixed(2)} L\n- Fluid: ${fluidText} (ΔNa ${dNaPerL.toFixed(2)} mEq/L per 1L)\n- Target -${delta24} mEq/L/24h -> ${mlPerHr} mL/hr (${liters24.toFixed(1)} L/24h) + ongoing loss 별도 보충, q4-6h Na+ f/u`;
+      } else {
+        const kcl = Number(document.getElementById('na_kcl').value) || 0;
+        const odsRisk = document.getElementById('na_ods_risk').checked;
+        const dNaPerL = ((fluidNa + kcl) - cur) / (tbw + 1);
+        const liters24 = dNaPerL > 0.01 ? (delta24 / dNaPerL) : 0;
+        const mlPerHr = Math.round((liters24 * 1000) / 24);
+        const bolus100 = (dNaPerL * 0.1).toFixed(1);
+        const bolus150 = (dNaPerL * 0.15).toFixed(1);
+
+        const limit = odsRisk ? 6 : 8;
+        box.classList.add(delta24 > limit ? 'vhigh' : (cur <= 120 ? 'high' : 'mod'));
+        document.getElementById('naMetric1Label').textContent = '1L당 예상 ΔNa⁺';
+        document.getElementById('naMetric1Val').textContent = (dNaPerL >= 0 ? '+' : '') + dNaPerL.toFixed(2);
+        document.getElementById('naMetric1Sub').textContent = `TBW: ${tbw.toFixed(1)} L (KCl +${kcl} 반영)`;
+        document.getElementById('naMetric2Label').textContent = '목표 속도 기준 주입';
+        document.getElementById('naMetric2Val').textContent = mlPerHr + ' mL/hr';
+        document.getElementById('naMetric2Sub').textContent = `+${delta24} mEq/L/24h (${(liters24*1000).toFixed(0)} mL/24h)`;
+
+        let warn = '';
+        if (delta24 > limit) {
+          warn += `<div class="alert-card alert-red"><strong>ODS(삼투성 탈수초증후군) 경고:</strong> ${odsRisk ? 'ODS 고위험군은 <strong>4–6 mEq/L/24h</strong> (절대 상한 8 mEq/L)' : '만성 저나트륨혈증은 <strong>6–8 mEq/L/24h 이하</strong>'}로 교정 속도를 제한해야 합니다.</div>`;
+        }
+        if (fluidNa === 513) {
+          warn += `<div class="alert-card alert-amber"><strong>급성 증상성(경련/혼수) 3% NaCl 볼루스:</strong> 100 mL 주입 시 약 <strong>+${bolus100} mEq/L</strong>, 150 mL 주입 시 약 <strong>+${bolus150} mEq/L</strong> 상승 예상 (10–20분 주입).</div>`;
+        }
+        warn += `<div class="alert-card alert-blue"><strong>과교정 / 수분배설(Aquaresis) 대응:</strong> 소변량 &gt;100 mL/hr 급증 또는 목표 초과 시 <strong>DDAVP 1–2 mcg IV/SC</strong> 투여 및 <strong>5% DW</strong>로 재하강 고려.</div>`;
+        document.getElementById('naGuidance').innerHTML = warn;
+
+        lastNaSummary = `[Hyponatremia: Na+ Correction Rate]\n- Wt ${wt}kg (TBW ${tbw.toFixed(1)}L), Current Na+ ${cur} mEq/L${odsRisk ? ' (ODS High-Risk)' : ''}\n- Fluid: ${fluidText}${kcl ? ' + KCl ' + kcl + ' mEq/L' : ''} (ΔNa +${dNaPerL.toFixed(2)} mEq/L per 1L)\n- Target +${delta24} mEq/L/24h -> ${mlPerHr} mL/hr (${(liters24*1000).toFixed(0)} mL/24h), q4-6h Na+ & UO 모니터링`;
+      }
+    }
+
+    // ---------- 4. International IgAN Prediction Tool ----------
+    let iganModel = 'no_race';
+    let lastIganSummary = '';
+
+    function setIganModel(m) {
+      iganModel = m;
+      document.getElementById('iganNoRace').classList.toggle('active', m === 'no_race');
+      document.getElementById('iganWithRace').classList.toggle('active', m === 'with_race');
+      document.getElementById('iganRaceField').style.display = m === 'with_race' ? 'flex' : 'none';
+      calcIgan();
+    }
+
+    function calcIgan() {
+      syncCheckStyles();
+      const egfr = Math.max(5, Number(document.getElementById('igan_egfr').value) || 60);
+      const age = Number(document.getElementById('igan_age').value) || 38;
+      const sbp = Number(document.getElementById('igan_sbp').value) || 130;
+      const dbp = Number(document.getElementById('igan_dbp').value) || 80;
+      const prot = Math.max(0.05, Number(document.getElementById('igan_prot').value) || 1.0);
+      const months = Math.min(80, Math.max(12, Number(document.getElementById('igan_months').value) || 60));
+      const m1 = Number(document.getElementById('igan_m').value);
+      const e1 = Number(document.getElementById('igan_e').value);
+      const s1 = Number(document.getElementById('igan_s').value);
+      const tVal = Number(document.getElementById('igan_t').value);
+      const t1 = tVal === 1 ? 1 : 0;
+      const t2 = tVal === 2 ? 1 : 0;
+      const rasb = document.getElementById('igan_rasb').checked ? 1 : 0;
+      const isTx = document.getElementById('igan_is').checked ? 1 : 0;
+
+      const map = dbp + (sbp - dbp) / 3;
+      const lnP = Math.log(prot);
+      const u = months / 100;
+
+      let x = 0, s0 = 0;
+      if (iganModel === 'no_race') {
+        s0 = 1.0003754 - 0.1131641 * u * u + 0.0964763 * u * u * Math.log(u);
+        x = -0.320 * (Math.sqrt(egfr) - 8.8) + 0.002 * (map - 97) - 0.035 * (lnP - 0.09) - 0.017 * (age - 38)
+          + 0.004 * (map * lnP - 8.73) + 0.101 * t1 * lnP - 0.321 * t2 * lnP + 0.166 * rasb * lnP
+          + 0.201 * m1 - 0.035 * e1 + 0.084 * s1 + 0.700 * t1 + 1.237 * t2 + 0.118 * rasb - 0.266 * isTx;
+      } else {
+        s0 = 0.9964303 + 0.04392517 * Math.sqrt(u) - 0.1257002 * u;
+        const race = document.getElementById('igan_race').value;
+        let bRace = 0;
+        if (race === 'japanese') bRace = 0.408;
+        else if (race === 'other') bRace = -0.431;
+        else if (race === 'chinese') bRace = months <= 36 ? -0.396 : 0.818;
+        x = -0.351 * (Math.sqrt(egfr) - 8.8) - 0.0002 * (map - 97) - 0.093 * (lnP - 0.09) - 0.016 * (age - 38)
+          + 0.006 * (map * lnP - 8.73) + 0.109 * t1 * lnP - 0.339 * t2 * lnP
+          + 0.155 * m1 - 0.131 * e1 + 0.097 * s1 + 0.607 * t1 + 1.189 * t2 + 0.246 * rasb - 0.225 * isTx + bRace;
+      }
+
+      s0 = Math.min(0.99999, Math.max(0.01, s0));
+      const risk = Math.min(99.9, Math.max(0.0, (1 - Math.pow(s0, Math.exp(x))) * 100));
+
+      const box = document.getElementById('iganResultBox');
+      box.className = 'result-box';
+      let tier = '저위험';
+      if (risk >= 30) { box.classList.add('vhigh'); tier = '초고위험'; }
+      else if (risk >= 15) { box.classList.add('high'); tier = '고위험'; }
+      else if (risk >= 5) { box.classList.add('mod'); tier = '중등도 위험'; }
+      else { box.classList.add('low'); tier = '저위험'; }
+
+      const yrs = (months / 12).toFixed(1).replace(/\.0$/, '');
+      document.getElementById('iganHorizonLabel').textContent = `${yrs}년(${months}개월) 진행 위험`;
+      document.getElementById('iganRiskVal').textContent = risk.toFixed(1) + '%';
+      document.getElementById('iganRiskTier').textContent = tier + ' (eGFR ≥50% 감소/ESKD)';
+      document.getElementById('iganMapVal').textContent = map.toFixed(1);
+
+      lastIganSummary = `[International IgAN Prediction Tool (${iganModel === 'no_race' ? 'Without Race' : 'With Race'})]\n- eGFR ${egfr}, MAP ${map.toFixed(1)}, UP ${prot} g/d, M${m1}E${e1}S${s1}T${tVal}\n- ${months}개월(약 ${yrs}년) 50% eGFR decline or ESKD Risk: ${risk.toFixed(1)}% (${tier})`;
+    }
+
+    // ---------- 5. OP-AKI (SPARK Index) ----------
+    let lastSparkSummary = '';
+
+    function calcSpark() {
+      syncCheckStyles();
+      let score = 0;
+      score += Number(document.getElementById('sp_age').value);
+      score += Number(document.getElementById('sp_egfr').value);
+      score += Number(document.getElementById('sp_sex').value);
+      const dur = Math.max(0, Number(document.getElementById('sp_dur').value) || 0);
+      score += Math.round(dur * 5);
+      if (document.getElementById('sp_alb_u').checked) score += 6;
+      if (document.getElementById('sp_emerg').checked) score += 7;
+      if (document.getElementById('sp_dm').checked) score += 4;
+      if (document.getElementById('sp_raas').checked) score += 6;
+      if (document.getElementById('sp_hypoalb').checked) score += 8;
+      if (document.getElementById('sp_anemia').checked) score += 4;
+      if (document.getElementById('sp_hypona').checked) score += 3;
+
+      const box = document.getElementById('sparkResultBox');
+      box.className = 'result-box';
+      let spClass = 'Class A', desc = '저위험군', aki = '< 2%', crit = '중증 AKI: < 2%', advice = '';
+      if (score >= 60) {
+        box.classList.add('vhigh'); spClass = 'Class D'; desc = '초고위험군'; aki = '≥ 20%'; crit = '중증 AKI/투석/사망: ≥ 10%';
+        advice = '<strong>Class D 권고:</strong> 수술 중 저혈압(MAP &lt;65 mmHg) 절대 회피, 신독성 약물(NSAIDs/아미노글리코사이드/조영제) 중단, 수술 후 ICU/집중 모니터링 및 조기 RRT 대비.';
+      } else if (score >= 40) {
+        box.classList.add('high'); spClass = 'Class C'; desc = '고위험군'; aki = '≥ 10%'; crit = '중증 AKI/투석/사망: ≥ 2%';
+        advice = '<strong>Class C 권고:</strong> 주술기 체액 균형(균형정질액 선호) 및 혈압 유지, 수술 후 48시간 연속 SCr·소변량 모니터링.';
+      } else if (score >= 20) {
+        box.classList.add('mod'); spClass = 'Class B'; desc = '중등도 위험군'; aki = '2 – 10%'; crit = '중증 AKI: < 2%';
+        advice = '<strong>Class B 권고:</strong> 표준 주술기 신장보호(저혈압·탈수·NSAIDs 회피) 및 수술 후 SCr 확인.';
+      } else {
+        box.classList.add('low');
+        advice = '<strong>Class A 권고:</strong> 표준 수술 전후 관리 및 기저 신기능 기록.';
+      }
+
+      document.getElementById('sparkScoreVal').textContent = `${score}점 (${spClass})`;
+      document.getElementById('sparkRiskDesc').textContent = desc;
+      document.getElementById('sparkAkiRate').textContent = aki;
+      document.getElementById('sparkCritRate').textContent = crit;
+      document.getElementById('sparkAdvice').innerHTML = advice;
+
+      lastSparkSummary = `[Pre-op AKI Risk: SPARK Index]\n- Score: ${score}점 (${spClass}, ${desc})\n- Est. Post-op AKI: ${aki} (${crit})\n- Plan: 주술기 MAP ≥65 유지, 균형정질액 수액요법, NSAIDs/신독성 약물 회피, 술후 SCr·UO 추적`;
+    }
+
+    function resetSpark() {
+      document.getElementById('sp_age').value = '0';
+      document.getElementById('sp_egfr').value = '0';
+      document.getElementById('sp_sex').value = '0';
+      document.getElementById('sp_dur').value = '1';
+      ['sp_alb_u','sp_emerg','sp_dm','sp_raas','sp_hypoalb','sp_anemia','sp_hypona'].forEach(id => {
+        document.getElementById(id).checked = false;
+      });
+      calcSpark();
+    }
+
+    // ---------- 6. OP-RCRI & Safety ----------
+    let lastRcriSummary = '';
+
+    function calcRcri() {
+      syncCheckStyles();
+      const ids = ['rc_surg','rc_ihd','rc_chf','rc_cvd','rc_ins','rc_scr'];
+      let pts = 0;
+      ids.forEach(id => { if (document.getElementById(id).checked) pts++; });
+
+      const rates = ['3.9%', '6.0%', '10.1%', '15.0%'];
+      const rate = rates[Math.min(3, pts)];
+      const box = document.getElementById('rcriResultBox');
+      box.className = 'result-box';
+      let tier = '저위험';
+      if (pts >= 3) { box.classList.add('vhigh'); tier = '고위험 (≥3점)'; }
+      else if (pts === 2) { box.classList.add('high'); tier = '중등도-고위험 (2점)'; }
+      else if (pts === 1) { box.classList.add('mod'); tier = '중등도 위험 (1점)'; }
+      else { box.classList.add('low'); tier = '저위험 (0점)'; }
+
+      document.getElementById('rcriScoreVal').textContent = pts + '점';
+      document.getElementById('rcriTier').textContent = tier;
+      document.getElementById('rcriRiskVal').textContent = rate;
+
+      const k = Number(document.getElementById('sf_k').value);
+      const na = Number(document.getElementById('sf_na').value);
+      const hco3 = Number(document.getElementById('sf_hco3').value);
+      const dial = document.getElementById('sf_dial').value;
+      const alerts = [];
+      const plainAlerts = [];
+
+      if (k >= 5.5) {
+        alerts.push(`<div class="alert-card alert-red"><strong>고칼륨혈증 경고 (K⁺ ${k}):</strong> 선택수술 연기 고려. ECG 확인 및 응급 강하 선행 필요.</div>`);
+        plainAlerts.push(`K+ ${k} mEq/L: 고칼륨혈증 교정 선행 필요`);
+      } else if (k >= 5.1) {
+        alerts.push(`<div class="alert-card alert-amber"><strong>경계성 고칼륨혈증 (K⁺ ${k}):</strong> 수술 당일 재검 및 K⁺ 함유 수액·Succinylcholine 주의.</div>`);
+        plainAlerts.push(`K+ ${k}: 수술 당일 재검 및 Succinylcholine 주의`);
+      } else if (k < 3.5) {
+        alerts.push(`<div class="alert-card alert-amber"><strong>저칼륨혈증 (K⁺ ${k}):</strong> 부정맥 위험 → 수술 전 K⁺ ≥3.5 mEq/L 보충 권고.</div>`);
+        plainAlerts.push(`K+ ${k}: 저칼륨혈증 보충 권고`);
+      }
+
+      if (na < 130) {
+        alerts.push(`<div class="alert-card alert-red"><strong>중등도 이상 저나트륨혈증 (Na⁺ ${na}):</strong> 수술 전 원인 평가 및 완만한 교정(≤6–8 mEq/L/24h) 필요.</div>`);
+        plainAlerts.push(`Na+ ${na}: 저나트륨혈증 원인 평가 및 완만한 교정`);
+      } else if (na < 135) {
+        alerts.push(`<div class="alert-card alert-amber"><strong>경도 저나트륨혈증 (Na⁺ ${na}):</strong> 저장성 수액 회피 및 술후 Na⁺ 추적.</div>`);
+      } else if (na > 145) {
+        alerts.push(`<div class="alert-card alert-amber"><strong>고나트륨혈증 (Na⁺ ${na}):</strong> 유리수 결핍 보정 및 혈장 삼투압 확인.</div>`);
+      }
+
+      if (hco3 < 18) {
+        alerts.push(`<div class="alert-card alert-amber"><strong>대사성 산증 (tCO₂ ${hco3}):</strong> 중탄산 보충 및 원인 감별 필요.</div>`);
+        plainAlerts.push(`tCO2 ${hco3}: 대사성 산증 교정 고려`);
+      }
+
+      if (dial === 'hd') {
+        alerts.push(`<div class="alert-card alert-blue"><strong>혈액투석(HD) 환자:</strong> 수술 전일 투석 시행(과제수 회피, Heparin-free 고려). AVF 팔 혈압·채혈·정맥로 절대 금지.</div>`);
+        plainAlerts.push(`HD 환자: 수술 전일 투석(과제수 주의), AVF 팔 보호`);
+      } else if (dial === 'pd') {
+        alerts.push(`<div class="alert-card alert-blue"><strong>복막투석(PD) 환자:</strong> 수술 전 복강액 완전 배액. 복부수술 시 일시적 HD 전환 여부 외과와 사전 협의.</div>`);
+        plainAlerts.push(`PD 환자: 술전 완전 배액, 복부수술 시 일시적 HD 전환 검토`);
+      }
+
+      if (document.getElementById('sf_sglt2').checked) {
+        alerts.push(`<div class="alert-card alert-amber"><strong>SGLT2 억제제:</strong> 정상혈당 DKA 예방 위해 수술 <strong>3–4일 전 중단</strong>.</div>`);
+        plainAlerts.push(`SGLT2i: 수술 3-4일 전 중단`);
+      }
+      if (document.getElementById('sf_metf').checked) {
+        alerts.push(`<div class="alert-card alert-amber"><strong>Metformin:</strong> 수술 당일 중단, 식이 재개 및 신기능 안정 확인 후 재투여.</div>`);
+        plainAlerts.push(`Metformin: 수술 당일 중단 후 술후 신기능 확인 뒤 재개`);
+      }
+      if (document.getElementById('sf_raas').checked) {
+        alerts.push(`<div class="alert-card alert-blue"><strong>ACEi / ARB:</strong> 수술 당일 아침 1회 보류(Hold) 고려 (중증 심부전/난치성 고혈압 시 개별화).</div>`);
+        plainAlerts.push(`ACEi/ARB: 수술 당일 아침 보류 고려`);
+      }
+
+      if (alerts.length === 0) {
+        alerts.push(`<div class="alert-card alert-green">특이 전해질·투석·약물 경고 없음. 표준 주술기 관리 진행.</div>`);
+      }
+      document.getElementById('safetyAlerts').innerHTML = alerts.join('');
+
+      lastRcriSummary = `[Pre-op Nephrology Consult: RCRI & Safety]\n- RCRI: ${pts}점 (${tier}, 30d MACE/Death ${rate})\n- Labs: K+ ${k}, Na+ ${na}, tCO2 ${hco3}` +
+        (plainAlerts.length ? `\n- Safety Notes:\n  * ` + plainAlerts.join('\n  * ') : `\n- Safety Notes: 특이 금기 없음`);
+    }
+
+    function resetRcri() {
+      ['rc_surg','rc_ihd','rc_chf','rc_cvd','rc_ins','rc_scr','sf_sglt2','sf_metf','sf_raas'].forEach(id => {
+        document.getElementById(id).checked = false;
+      });
+      document.getElementById('sf_k').value = '4.5';
+      document.getElementById('sf_na').value = '138';
+      document.getElementById('sf_hco3').value = '23';
+      document.getElementById('sf_dial').value = 'none';
+      calcRcri();
+    }
+
+    // ---------- Copy to Clipboard ----------
+    function copyEMR(which) {
+      const map = { abg: lastAbgSummary, hypok: lastHypoKSummary, caaki: lastCaakiSummary, kfre: lastKfreSummary, na: lastNaSummary, igan: lastIganSummary, spark: lastSparkSummary, rcri: lastRcriSummary };
+      const text = map[which] || '';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('EMR/협진용 텍스트가 복사되었습니다'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('EMR/협진용 텍스트가 복사되었습니다');
+      }
+    }
+
+    // Initial calculations
+    calcHypoK();
+    calcCaaki();
+    calcMaxContrast();
+    calcKfre();
+    populateNaFluids();
+    calcNa();
+    calcIgan();
+    calcSpark();
+    calcRcri();
+  </script>
+</body>
+</html>
