@@ -302,7 +302,7 @@
         <div class="brand-badge">NR</div>
         <div>
           <h1>NephroRisk</h1>
-          <p>신장내과 임상 리스크 계산기 (Offline PWA v1.4)</p>
+          <p>신장내과 임상 리스크 계산기 (Offline PWA v1.6)</p>
         </div>
       </div>
       <div class="header-actions">
@@ -314,7 +314,8 @@
 
   <div class="tabs-wrap">
     <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="abg">산-염기 / AG·OG</button>
+      <button class="tab-btn active" data-tab="hypona">저나트륨혈증 W/U</button>
+      <button class="tab-btn" data-tab="abg">산-염기 / AG·OG</button>
       <button class="tab-btn" data-tab="hypok">저칼륨혈증 W/U</button>
       <button class="tab-btn" data-tab="caaki">조영제 AKI</button>
       <button class="tab-btn" data-tab="kfre">KFRE (4/8변수)</button>
@@ -328,7 +329,124 @@
   <main>
     <!-- ==================== TAB 0: HYPOKALEMIA WORKUP ==================== -->
         <!-- ==================== TAB -1: ACID-BASE / AG / OG ==================== -->
-    <section id="tab-abg" class="panel active">
+        <!-- ==================== TAB -2: HYPONATREMIA WORKUP ==================== -->
+    <section id="tab-hypona" class="panel active">
+      <div class="card">
+        <div class="card-title">저나트륨혈증 감별진단 (Hyponatremia W/U)</div>
+        <p class="card-sub">혈당 보정 Na⁺ · S-Osm · U-Osm · U-Na⁺ · Furst Ratio · FEUA / FEUrea / FENa</p>
+
+        <div id="hnResultBox" class="result-box high">
+          <div class="result-grid">
+            <div>
+              <div class="metric-label">보정 Na⁺ / 삼투압 판정</div>
+              <div class="metric-val" id="hnCorrVal">124.0</div>
+              <div class="metric-sub" id="hnOsmSub">저삼투성 (Hypotonic)</div>
+            </div>
+            <div>
+              <div class="metric-label">Furst Ratio (수분제한)</div>
+              <div class="metric-val" id="hnFurstVal" style="font-size:21px;">0.65</div>
+              <div class="metric-sub" id="hnFurstSub">엄격한 수분제한 필요</div>
+            </div>
+          </div>
+          <div class="copy-bar">
+            <button class="btn-primary" onclick="copyEMR('hypona')">EMR / 협진용 W/U 복사</button>
+            <button class="btn-secondary" onclick="resetHypoNa()">초기화</button>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field">
+            <label class="flabel">혈청 Na⁺ (mEq/L)</label>
+            <input type="number" id="hn_sna" value="124" min="95" max="140" step="1" oninput="calcHypoNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">혈당 Glucose (mg/dL)</label>
+            <input type="number" id="hn_glu" value="100" min="30" max="1500" step="10" oninput="calcHypoNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">실측 Serum Osm (mOsm/kg)</label>
+            <input type="number" id="hn_sosm" value="260" min="200" max="420" step="1" oninput="calcHypoNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">Spot Urine Osm (mOsm/kg)</label>
+            <input type="number" id="hn_uosm" value="420" min="30" max="1400" step="10" oninput="calcHypoNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">Spot Urine Na⁺ (mEq/L)</label>
+            <input type="number" id="hn_una" value="55" min="1" max="300" step="1" oninput="calcHypoNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">Spot Urine K⁺ (mEq/L, Furst용)</label>
+            <input type="number" id="hn_uk" value="25" min="1" max="200" step="1" oninput="calcHypoNa()" />
+          </div>
+        </div>
+
+        <hr class="divider" />
+        <div class="card-title" style="font-size:14px;">임상적 체액량 &amp; 교란 요인 체크</div>
+        <div class="form-grid" style="margin:8px 0 8px;">
+          <div class="field full">
+            <label class="flabel">임상적 체액량 (Volume Status)</label>
+            <select id="hn_vol" onchange="calcHypoNa()">
+              <option value="eu" selected>정상혈량 (Euvolemic — 부종·탈수 없음)</option>
+              <option value="hypo">저혈량 (Hypovolemic — 기립성 저혈압·점막건조·피부긴장도↓)</option>
+              <option value="hyper">고혈량 (Hypervolemic — 말초부종·복수·폐울혈)</option>
+            </select>
+          </div>
+        </div>
+        <div class="check-list">
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="hn_diur" onchange="calcHypoNa()">이뇨제 복용 중 (특히 Thiazide)</span></label>
+          <label class="check-item"><span class="check-left"><input type="checkbox" id="hn_ckd" onchange="calcHypoNa()">신기능 저하 (AKI / CKD Stage 4–5)</span></label>
+        </div>
+
+        <hr class="divider" />
+        <div class="card-title" style="font-size:14px;">분획배설률 감별 (FEUA · FEUrea · FENa — 선택)</div>
+        <p class="card-sub" style="margin-bottom:8px;">이뇨제 복용 중이거나 체액량 판정이 애매할 때 SIAD vs 저혈량/CSW 감별 (S-Na⁺·U-Na⁺ 자동 연동)</p>
+        <div class="form-grid" style="margin:6px 0 6px;">
+          <div class="field">
+            <label class="flabel">혈청 Cr (S-Cr, mg/dL)</label>
+            <input type="number" id="hn_scr" placeholder="예: 0.9" min="0.2" max="20" step="0.1" oninput="calcHypoNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">Spot Urine Cr (U-Cr, mg/dL)</label>
+            <input type="number" id="hn_ucr" placeholder="예: 80" min="1" max="600" step="1" oninput="calcHypoNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">혈청 요산 (S-UA, mg/dL)</label>
+            <input type="number" id="hn_sua" placeholder="예: 3.2 (FEUA용)" min="0.5" max="20" step="0.1" oninput="calcHypoNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">Spot Urine 요산 (U-UA, mg/dL)</label>
+            <input type="number" id="hn_uua" placeholder="예: 45 (FEUA용)" min="1" max="300" step="1" oninput="calcHypoNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">혈청 BUN (mg/dL, FEUrea용)</label>
+            <input type="number" id="hn_sbun" placeholder="선택 (예: 10)" min="2" max="250" step="1" oninput="calcHypoNa()" />
+          </div>
+          <div class="field">
+            <label class="flabel">Spot Urine Urea (UUN, mg/dL)</label>
+            <input type="number" id="hn_uurea" placeholder="선택 (예: 500)" min="10" max="3000" step="10" oninput="calcHypoNa()" />
+          </div>
+        </div>
+
+        <div id="hnAlerts"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">감별 알고리즘 핵심 요약 (European / US 가이드라인)</div>
+        <ul class="guide-list">
+          <li><strong>Step 1 (진성 저삼투성 확인):</strong> 혈당 보정 Na⁺(Katz: +1.6/100 mg/dL, 혈당 &gt;400 시 Hillier +2.4 고려). Serum Osm &gt;295(고삼투성: 고혈당/만니톨), 275–295(등삼투성: 가성저Na — 고지혈·고단백혈증).</li>
+          <li><strong>Step 2 (U-Osm ≤100 vs &gt;100):</strong> ≤100 mOsm/kg이면 ADH 억제 정상 → 원발성 다음증, Beer potomania, 저용질 섭취(Tea-and-toast).</li>
+          <li><strong>Step 3 (Spot U-Na⁺ &lt;30 vs ≥30):</strong> &lt;30이면 유효동맥혈량 감소(설사·구토·제3공간 / 심부전·간경변·신증후군). ≥30이면 이뇨제·신부전 배제 후 체액량에 따라 SIAD, 부신부전, CSW 감별.</li>
+          <li><strong>FEUA [(U-UA × S-Cr) / (S-UA × U-Cr) × 100] (Fenske et al., JCEM 2008):</strong>
+            <br>• <strong>&gt;12%:</strong> SIAD 강력 시사 (<strong>이뇨제 복용 중에도 높은 진단 정확도 유지</strong>). 단, CSW/RSW에서도 상승하므로 <strong>Na⁺ 교정 후 FEUA 재검</strong> 시 &lt;11%로 정상화되면 SIAD, 교정 후에도 &gt;11–12% 지속되면 CSW/RSW 시사.
+            <br>• <strong>&lt;8%:</strong> SIAD 배제(높은 음성예측도) → 저혈량, CHF/간경변, 원발성 다음증 시사.</li>
+          <li><strong>FEUrea (&gt;55% SIAD 지지 / &lt;35% 저혈량·EABV 감소) &amp; FENa (&lt;0.5% 저혈량):</strong> 이뇨제 복용 중에는 FENa보다 FEUA·FEUrea를 우선 해석합니다.</li>
+          <li><strong>Furst Ratio [(U-Na + U-K) / S-Na]:</strong> &lt;0.5(수분제한 1L/d 효과적), 0.5–1.0(엄격한 수분제한 500mL/d), &gt;1.0(수분제한 단독 실패 높음 → 경구 NaCl+Loop 이뇨제·Urea·Tolvaptan 고려).</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="tab-abg" class="panel">
       <div class="card">
         <div class="card-title">산-염기 해석 · Anion Gap · Osmolar Gap</div>
         <p class="card-sub">일차 장애 · 보상 반응(Winter) · 알부민 보정 AG · Delta-Delta · Serum OG · Urine AG &amp; Urine OG</p>
@@ -1126,6 +1244,201 @@
       t.textContent = msg;
       t.classList.add('show');
       setTimeout(() => t.classList.remove('show'), 2100);
+    }
+
+    // ---------- -2. HYPONATREMIA WORKUP ----------
+    let lastHypoNaSummary = '';
+
+    function calcHypoNa() {
+      syncCheckStyles();
+      const sna = Number(document.getElementById('hn_sna').value) || 124;
+      const glu = Number(document.getElementById('hn_glu').value) || 100;
+      const sosm = Number(document.getElementById('hn_sosm').value) || 260;
+      const uosm = Number(document.getElementById('hn_uosm').value) || 420;
+      const una = Number(document.getElementById('hn_una').value) || 55;
+      const uk = Number(document.getElementById('hn_uk').value) || 25;
+      const vol = document.getElementById('hn_vol').value;
+      const diur = document.getElementById('hn_diur').checked;
+      const ckd = document.getElementById('hn_ckd').checked;
+
+      // Katz (1.6) & Hillier (2.4 if glu > 400)
+      const factor = glu > 400 ? 2.4 : 1.6;
+      const corrNa = glu > 100 ? sna + factor * ((glu - 100) / 100) : sna;
+
+      // Furst Ratio = (U-Na + U-K) / S-Na
+      const furst = sna > 0 ? (una + uk) / sna : 0;
+      let furstLabel = '';
+      if (furst < 0.5) furstLabel = '수분제한(1L/d) 반응 양호';
+      else if (furst <= 1.0) furstLabel = '엄격한 수분제한(500mL/d)';
+      else furstLabel = '수분제한 단독 실패 가능성 높음';
+
+      const box = document.getElementById('hnResultBox');
+      box.className = 'result-box';
+      const alerts = [];
+      let osmStatus = '';
+      let ddxPlain = '';
+      let planPlain = '';
+
+      if (glu >= 250 && corrNa >= 135) {
+        box.classList.add('low');
+        osmStatus = '고혈당성 가성/이동성 저Na⁺';
+        ddxPlain = `고혈당에 의한 이동성 저나트륨혈증 (혈당 보정 Na+ ${corrNa.toFixed(1)} mEq/L로 정상 범위)`;
+        planPlain = '고혈당 교정(인슐린/수액) 시 혈청 Na+ 자연 회복 예상';
+        alerts.push(`<div class="alert-card alert-blue"><strong>고혈당에 의한 이동성 저나트륨혈증:</strong> 혈당 ${glu} mg/dL 보정 시 <strong>보정 Na⁺ = ${corrNa.toFixed(1)} mEq/L</strong> (정상). 혈당 조절에 집중하세요.</div>`);
+      } else if (sosm > 295) {
+        box.classList.add('mod');
+        osmStatus = '고삼투성 (Hypertonic, >295)';
+        ddxPlain = '고삼투성 저나트륨혈증: 고혈당, Mannitol, Glycine/Sorbitol 세척액';
+        planPlain = '원인 삼투질(고혈당·만니톨 등) 제거 및 추적';
+        alerts.push(`<div class="alert-card alert-amber"><strong>고삼투성 저나트륨혈증 (S-Osm ${sosm}):</strong> 유효 삼투질 증가로 인한 세포 외 수분 이동 → <strong>고혈당(보정 Na⁺ ${corrNa.toFixed(1)}), Mannitol, Glycine</strong> 투여력 확인.</div>`);
+      } else if (sosm >= 275) {
+        box.classList.add('mod');
+        osmStatus = '등삼투성 (Isotonic, 275–295)';
+        ddxPlain = '등삼투성(가성) 저나트륨혈증: 심한 고지혈증(TG↑), 고단백혈증(다발골수종/IVIG)';
+        planPlain = '동맥혈/정맥혈 가스분석기(Direct ISE)로 실제 Na+ 재확인';
+        alerts.push(`<div class="alert-card alert-amber"><strong>등삼투성 / 가성 저나트륨혈증 (S-Osm ${sosm}):</strong> 심한 <strong>고중성지방혈증, 고단백혈증(다발골수종·IVIG)</strong>에 의한 Indirect ISE 측정 오류 가능 → <strong>ABGA/VBGA (Direct ISE)</strong>로 즉시 확인하세요.</div>`);
+      } else {
+        // Hypotonic (< 275)
+        osmStatus = '진성 저삼투성 (Hypotonic, <275)';
+        box.classList.add(sna < 120 ? 'vhigh' : (sna < 125 ? 'high' : 'mod'));
+
+        if (uosm <= 100) {
+          ddxPlain = '저삼투성 + U-Osm ≤100 (ADH 억제 정상): 원발성 다음증(Primary polydipsia), Beer potomania, 저용질 섭취(Tea-and-toast)';
+          planPlain = '수분 제한 및 용질(단백/염분) 섭취 정상화; 급격한 자발적 수분배설(과교정) 주의!';
+          alerts.push(`<div class="alert-card alert-blue"><strong>Step 2 — U-Osm ≤100 mOsm/kg (ADH 억제 적절):</strong> <strong>원발성 다음증(Primary polydipsia)</strong>, <strong>Beer potomania</strong>, <strong>저용질 섭취(Tea-and-toast)</strong>. 용질 공급 시 급격한 수분배설(Aquaresis)로 <strong>과교정/ODS 위험</strong>이 매우 높으니 q4h Na⁺ 추적 필수!</div>`);
+        } else {
+          // U-Osm > 100 (ADH active)
+          if (diur) {
+            alerts.push(`<div class="alert-card alert-amber"><strong>이뇨제 복용 중:</strong> 특히 <strong>Thiazide</strong>는 U-Na⁺ 해석을 교란하며 중증 저나트륨혈증의 대표 원인입니다. 원인 이뇨제 즉시 중단 고려.</div>`);
+          }
+          if (ckd) {
+            alerts.push(`<div class="alert-card alert-amber"><strong>신기능 저하 (AKI/CKD):</strong> 신장 자유수 배설능 저하 및 U-Na⁺ 상승으로 일반 알고리즘 해석에 주의가 필요합니다.</div>`);
+          }
+
+          if (una < 30) {
+            if (vol === 'hypo') {
+              ddxPlain = '저삼투성 + U-Osm >100 + U-Na <30 + 저혈량: 비신성 소실(구토, 설사, 제3공간 이동, 발한, 이전 이뇨제)';
+              planPlain = '0.9% NaCl 등장성 수액 보충 (ADH 억제 후 급격한 수분배설·과교정 주의, q4-6h Na+ f/u)';
+              alerts.push(`<div class="alert-card alert-blue"><strong>저혈량성 + U-Na⁺ &lt;30 (유효동맥혈량 감소):</strong> <strong>비신성 소실</strong> (설사, 구토, 제3공간 이동, 화상, 이전 이뇨제). <strong>0.9% NaCl</strong>로 체액 보충 시 ADH가 급격히 억제되어 과교정될 수 있으므로 소변량 &gt;100 mL/hr 시 DDAVP 대비.</div>`);
+            } else if (vol === 'hyper') {
+              ddxPlain = '저삼투성 + U-Osm >100 + U-Na <30 + 고혈량: 심부전(CHF), 간경변(LC), 신증후군(Nephrotic syndrome)';
+              planPlain = '수분·염분 제한, Loop 이뇨제 최적화, 기저질환(CHF/LC/NS) 치료';
+              alerts.push(`<div class="alert-card alert-blue"><strong>고혈량성 + U-Na⁺ &lt;30 (EABV 감소):</strong> <strong>울혈성 심부전(CHF), 간경변(LC), 신증후군</strong>. 수분·염분 제한 및 Loop 이뇨제(필요 시 알부민/기저질환 치료) 병행.</div>`);
+            } else {
+              ddxPlain = '저삼투성 + U-Osm >100 + U-Na <30 + 정상혈량 소견: 잠재적 저혈량(Subclinical hypovolemia) 또는 저용질 섭취 동반 SIAD';
+              planPlain = '0.9% NaCl 0.5–1L 시험 투여(Trial) 후 Na+ 및 U-Na+ 변화 확인 고려';
+              alerts.push(`<div class="alert-card alert-amber"><strong>정상혈량 소견이나 U-Na⁺ &lt;30:</strong> 임상 진찰로 놓친 <strong>잠재적 저혈량(Subclinical hypovolemia)</strong> 가능성이 높습니다. 0.9% NaCl 소량 시험 투여 후 Na⁺ 상승 여부를 확인하세요.</div>`);
+            }
+          } else {
+            // U-Na >= 30
+            if (vol === 'eu') {
+              ddxPlain = '저삼투성 + U-Osm >100 + U-Na ≥30 + 정상혈량: SIAD(SIADH) 유력 — 갑상선기능저하증(TFT) 및 이차성 부신부전(AM Cortisol) 배제 필수';
+              planPlain = `원인 약물(SSRI/항경련제 등)·종양·폐/CNS 질환 평가; Furst ratio ${furst.toFixed(2)} 기준 ${furstLabel}`;
+              alerts.push(`<div class="alert-card alert-amber"><strong>정상혈량성 + U-Na⁺ ≥30 — SIAD(SIADH) 유력:</strong> 진단 확정 전 반드시 <strong>갑상선기능검사(TSH/fT4)</strong>와 <strong>부신기능(AM Cortisol / ACTH 자극검사)</strong>을 배제하세요. (약물: SSRI, Carbamazepine, NSAIDs, 항암제 확인)</div>`);
+              if (furst > 1.0) {
+                alerts.push(`<div class="alert-card alert-red"><strong>Furst Ratio &gt;1.0 (${furst.toFixed(2)}):</strong> 소변 전해질 농도가 혈청보다 높아 <strong>수분 제한 단독 치료 실패</strong> 가능성이 매우 높습니다. <strong>경구 NaCl + Loop 이뇨제, 경구 Urea, 또는 Tolvaptan</strong>을 고려하세요.</div>`);
+              } else {
+                alerts.push(`<div class="alert-card alert-blue"><strong>Furst Ratio ${furst.toFixed(2)}:</strong> ${furstLabel}. (FEUA &gt;12%이면 SIAD 지지)</div>`);
+              }
+            } else if (vol === 'hypo') {
+              ddxPlain = '저삼투성 + U-Osm >100 + U-Na ≥30 + 저혈량: 이뇨제(Thiazide), 일차성 부신부전(Addison), 뇌성 염분소실(CSW), 염분소실성 신병증, 구토(중탄산뇨)';
+              planPlain = '이뇨제 중단, AM Cortisol/K+ 확인(Addison 배제), 0.9% NaCl 보충(구토 의심 시 Spot U-Cl <20 확인)';
+              alerts.push(`<div class="alert-card alert-amber"><strong>저혈량성 + U-Na⁺ ≥30 (신성 염분 소실):</strong> <strong>Thiazide 이뇨제</strong>, <strong>일차성 부신부전(Addison — 고K⁺ 동반 확인)</strong>, <strong>뇌성 염분소실(CSW — 뇌수술/SAH 후, 교정 후에도 FEUA &gt;12% 지속)</strong>, 염분소실성 신병증. 구토에 의한 중탄산뇨로 U-Na⁺가 높을 수 있으니 <strong>Spot U-Cl⁻ (&lt;20)</strong>를 확인하세요.</div>`);
+            } else {
+              ddxPlain = '저삼투성 + U-Osm >100 + U-Na ≥30 + 고혈량: 진행성 신부전(AKI/CKD) 또는 이뇨제 복용 중인 CHF/LC';
+              planPlain = '수분·염분 제한, 이뇨제 조정 및 신기능 평가';
+              alerts.push(`<div class="alert-card alert-blue"><strong>고혈량성 + U-Na⁺ ≥30:</strong> <strong>진행성 신부전(AKI/CKD)</strong> 또는 <strong>이뇨제 복용 중인 심부전·간경변</strong> 환자에서 흔히 관찰됩니다.</div>`);
+            }
+          }
+        }
+      }
+
+      // Fractional Excretions (FEUA, FEUrea, FENa)
+      const scrRaw = document.getElementById('hn_scr').value;
+      const ucrRaw = document.getElementById('hn_ucr').value;
+      const suaRaw = document.getElementById('hn_sua').value;
+      const uuaRaw = document.getElementById('hn_uua').value;
+      const sbunRaw = document.getElementById('hn_sbun').value;
+      const uureaRaw = document.getElementById('hn_uurea').value;
+
+      const scr = Number(scrRaw);
+      const ucr = Number(ucrRaw);
+      const feParts = [];
+
+      if (scrRaw !== '' && ucrRaw !== '' && scr > 0 && ucr > 0) {
+        // 1. FEUA
+        if (suaRaw !== '' && uuaRaw !== '' && Number(suaRaw) > 0 && Number(uuaRaw) > 0) {
+          const sua = Number(suaRaw);
+          const uua = Number(uuaRaw);
+          const feua = ((uua * scr) / (sua * ucr)) * 100;
+          if (feua > 12) {
+            alerts.push(`<div class="alert-card alert-amber"><strong>FEUA 상승 (${feua.toFixed(1)}% &gt; 12%):</strong> <strong>SIAD 강력 시사</strong>${diur ? ' (이뇨제 복용 중에도 높은 진단 정확도 유지)' : ''}. <em>※ CSW/RSW 감별: Na⁺ 교정 후 FEUA &lt;11% 정상화 → SIAD / 교정 후에도 &gt;11–12% 지속 → CSW/RSW.</em></div>`);
+            feParts.push(`FEUA ${feua.toFixed(1)}% (>12%: SIAD/CSW 시사)`);
+          } else if (feua < 8) {
+            alerts.push(`<div class="alert-card alert-blue"><strong>FEUA 낮음 (${feua.toFixed(1)}% &lt; 8%):</strong> <strong>SIAD 배제 (높은 음성예측도)</strong> → 저혈량(탈수/이뇨제), CHF·간경변(EABV 감소), 또는 원발성 다음증 시사.</div>`);
+            feParts.push(`FEUA ${feua.toFixed(1)}% (<8%: SIAD 배제, 저혈량/EABV↓ 시사)`);
+          } else {
+            alerts.push(`<div class="alert-card alert-blue"><strong>FEUA 경계 (${feua.toFixed(1)}%, 8–12%):</strong> 단독 감별 제한 → 체액량, FEUrea, 임상경과와 종합 평가 필요.</div>`);
+            feParts.push(`FEUA ${feua.toFixed(1)}% (8–12% 경계)`);
+          }
+        }
+
+        // 2. FEUrea
+        if (sbunRaw !== '' && uureaRaw !== '' && Number(sbunRaw) > 0 && Number(uureaRaw) > 0) {
+          const sbun = Number(sbunRaw);
+          const uurea = Number(uureaRaw);
+          const feurea = ((uurea * scr) / (sbun * ucr)) * 100;
+          if (feurea > 55) {
+            alerts.push(`<div class="alert-card alert-amber"><strong>FEUrea 상승 (${feurea.toFixed(1)}% &gt; 55%):</strong> <strong>SIAD 지지</strong> (이뇨제 복용 중에도 보조 지표로 활용 가능).</div>`);
+            feParts.push(`FEUrea ${feurea.toFixed(1)}% (>55%: SIAD 지지)`);
+          } else if (feurea < 35) {
+            alerts.push(`<div class="alert-card alert-blue"><strong>FEUrea 낮음 (${feurea.toFixed(1)}% &lt; 35%):</strong> 유효동맥혈량(EABV) 감소 시사 (저혈량, CHF, 간경변).</div>`);
+            feParts.push(`FEUrea ${feurea.toFixed(1)}% (<35%: EABV 감소 시사)`);
+          } else {
+            alerts.push(`<div class="alert-card alert-blue"><strong>FEUrea 경계 (${feurea.toFixed(1)}%, 35–55%):</strong> 비특이적 범위 — FEUA 및 임상 소견과 종합 판단.</div>`);
+            feParts.push(`FEUrea ${feurea.toFixed(1)}% (35–55% 경계)`);
+          }
+        }
+
+        // 3. FENa (auto-calculated from S-Na, U-Na, S-Cr, U-Cr)
+        if (sna > 0 && una > 0) {
+          const fena = ((una * scr) / (sna * ucr)) * 100;
+          const fenaNote = diur
+            ? '이뇨제 복용 중이므로 FENa보다 <strong>FEUA·FEUrea를 우선 해석</strong>하세요.'
+            : (fena < 0.5 ? '유효동맥혈량 감소(저혈량·CHF·LC) 시사.' : 'SIAD 또는 신성 염분소실 시사.');
+          alerts.push(`<div class="alert-card alert-blue"><strong>FENa ${fena.toFixed(2)}%:</strong> ${fenaNote}</div>`);
+          feParts.push(`FENa ${fena.toFixed(2)}%`);
+        }
+      }
+
+      const fePlain = feParts.length ? `\n- Fractional Excretion: ${feParts.join(' / ')}` : '';
+
+      document.getElementById('hnCorrVal').textContent = corrNa.toFixed(1);
+      document.getElementById('hnOsmSub').textContent = osmStatus;
+      document.getElementById('hnFurstVal').textContent = furst.toFixed(2);
+      document.getElementById('hnFurstSub').textContent = furstLabel;
+      document.getElementById('hnAlerts').innerHTML = alerts.join('');
+
+      lastHypoNaSummary = `[Hyponatremia Workup]\n- Serum Na+ ${sna} (Glu ${glu} -> Corr Na+ ${corrNa.toFixed(1)}), S-Osm ${sosm} (${osmStatus})\n- Spot U-Osm ${uosm}, U-Na+ ${una}, U-K+ ${uk} (Furst Ratio ${furst.toFixed(2)}: ${furstLabel})${fePlain}\n- Clinical Volume: ${vol === 'eu' ? 'Euvolemic' : (vol === 'hypo' ? 'Hypovolemic' : 'Hypervolemic')}${diur ? ', On Diuretics' : ''}${ckd ? ', AKI/CKD' : ''}\n- Assessment: ${ddxPlain}\n- Plan: ${planPlain}`;
+    }
+
+    function resetHypoNa() {
+      document.getElementById('hn_sna').value = '124';
+      document.getElementById('hn_glu').value = '100';
+      document.getElementById('hn_sosm').value = '260';
+      document.getElementById('hn_uosm').value = '420';
+      document.getElementById('hn_una').value = '55';
+      document.getElementById('hn_uk').value = '25';
+      document.getElementById('hn_vol').value = 'eu';
+      document.getElementById('hn_diur').checked = false;
+      document.getElementById('hn_ckd').checked = false;
+      document.getElementById('hn_scr').value = '';
+      document.getElementById('hn_ucr').value = '';
+      document.getElementById('hn_sua').value = '';
+      document.getElementById('hn_uua').value = '';
+      document.getElementById('hn_sbun').value = '';
+      document.getElementById('hn_uurea').value = '';
+      calcHypoNa();
     }
 
     // ---------- -1. ACID-BASE / ANION GAP / OSMOLAR GAP ----------
@@ -2027,7 +2340,7 @@
 
     // ---------- Copy to Clipboard ----------
     function copyEMR(which) {
-      const map = { abg: lastAbgSummary, hypok: lastHypoKSummary, caaki: lastCaakiSummary, kfre: lastKfreSummary, na: lastNaSummary, igan: lastIganSummary, spark: lastSparkSummary, rcri: lastRcriSummary };
+      const map = { hypona: lastHypoNaSummary, abg: lastAbgSummary, hypok: lastHypoKSummary, caaki: lastCaakiSummary, kfre: lastKfreSummary, na: lastNaSummary, igan: lastIganSummary, spark: lastSparkSummary, rcri: lastRcriSummary };
       const text = map[which] || '';
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast('EMR/협진용 텍스트가 복사되었습니다'));
@@ -2043,6 +2356,7 @@
     }
 
     // Initial calculations
+    calcHypoNa();
     calcAbg();
     calcHypoK();
     calcCaaki();
